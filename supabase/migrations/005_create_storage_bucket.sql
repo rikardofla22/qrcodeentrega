@@ -1,10 +1,9 @@
 -- Migration 005: Create Storage bucket for delivery photos
--- Public read, authenticated/qr_token write
+-- NOTA: O bucket deve ser criado manualmente no dashboard Supabase em Storage
+-- Esta migration apenas cria as policies de acesso
 
--- Create bucket if not exists
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('delivery-photos', 'delivery-photos', true)
-ON CONFLICT (id) DO NOTHING;
+-- Este script assume que o bucket 'delivery-photos' já foi criado manualmente no dashboard
+-- Para criar: Dashboard > Storage > "New bucket" > Name: "delivery-photos" > Public bucket: YES
 
 -- Policy: Anyone can read from delivery-photos bucket
 CREATE POLICY "Public can view delivery photos"
@@ -45,5 +44,11 @@ CREATE POLICY "Users can delete own delivery photos"
     )
   );
 
--- Comments
-COMMENT ON TABLE storage.buckets IS 'delivery-photos bucket stores delivery proof photos';
+-- INSTRUÇÕES:
+-- 1. Vá em Storage no dashboard Supabase
+-- 2. Clique em "New bucket"
+-- 3. Nome: delivery-photos
+-- 4. Public bucket: YES (habilitar)
+-- 5. File size limit: 5 MB
+-- 6. Allowed MIME types: image/jpeg, image/png, image/webp
+-- 7. Depois execute esta migration para criar as policies

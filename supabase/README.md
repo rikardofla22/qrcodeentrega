@@ -76,16 +76,30 @@ supabase db push
 
 ---
 
-## 🪣 Configurar Storage
+## 🪣 Configurar Storage Bucket
 
-A migration `005` cria o bucket automaticamente, mas você pode verificar:
+**IMPORTANTE:** O bucket deve ser criado **manualmente no dashboard** antes de executar a migration 005.
 
-1. No dashboard, vá em **Storage**
-2. Verifique se o bucket `delivery-photos` existe
-3. Configurações esperadas:
-   - **Public bucket**: ✅ Sim
-   - **File size limit**: 5 MB
-   - **Allowed MIME types**: `image/jpeg, image/png, image/webp`
+### Passo a Passo:
+
+1. No dashboard Supabase, vá em **Storage** (menu lateral)
+2. Clique no botão **"New bucket"**
+3. Configure:
+   - **Name:** `delivery-photos`
+   - **Public bucket:** ✅ **SIM** (habilitar toggle)
+   - **File size limit:** `5` MB
+   - **Allowed MIME types:** `image/jpeg, image/png, image/webp`
+4. Clique em **"Create bucket"**
+5. **Agora sim**, execute a migration `005_create_storage_bucket.sql` no SQL Editor
+   - Esta migration cria apenas as **policies de acesso** (não o bucket em si)
+
+### Verificação:
+
+Após executar a migration 005, verifique as policies em **Storage > Policies**:
+- ✅ Public can view delivery photos (SELECT)
+- ✅ Authenticated users can upload delivery photos (INSERT)
+- ✅ Anyone can upload with valid delivery path (INSERT)
+- ✅ Users can delete own delivery photos (DELETE)
 
 ---
 
