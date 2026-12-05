@@ -7,7 +7,7 @@
 ## 📊 PROGRESSO GERAL
 
 ```
-[███░░░░░░░] 23% Concluído
+[████░░░░░░] 35% Concluído
 ```
 
 ### Prioridade Atual: Fase 1 - Infraestrutura Backend (Supabase)
@@ -30,6 +30,24 @@
 - [x] Email centralizado: fabricadedesafios.tv@gmail.com
 
 ### Fase 0: Setup Inicial ✅ COMPLETA
+- [x] Projeto Vite + React + TypeScript inicializado
+- [x] Todas dependências instaladas
+- [x] Estrutura de pastas criada (conforme AGENTS.md)
+- [x] Tailwind CSS v4 configurado com @theme
+- [x] PWA plugin configurado
+- [x] Build testado e funcionando
+
+### Fase 1: Backend Supabase ✅ ARQUIVOS PRONTOS (Aguardando Deploy)
+- [x] Migration 001: user_addresses (tabela, RLS, índices, triggers)
+- [x] Migration 002: deliveries (tabela, QR token generator, RLS, índices)
+- [x] Migration 003: delivery_events (tabela, RLS, trigger auto-update status)
+- [x] Migration 004: push_subscriptions (tabela, RLS, índices)
+- [x] Migration 005: storage bucket delivery-photos (bucket, policies)
+- [x] Edge Function: health (keep-alive)
+- [x] Edge Function: notify-delivery-update (Web Push + WhatsApp fallback)
+- [x] README completo com instruções de deploy
+- [ ] **Próximo:** Executar migrations no Supabase dashboard
+- [ ] **Próximo:** Deploy das Edge Functions via CLI
 - [x] Node.js v24 instalado e verificado
 - [x] Git instalado e verificado
 - [x] Projeto Vite + React + TypeScript inicializado
@@ -54,29 +72,22 @@
 
 ## 🚧 EM ANDAMENTO
 
-### Fase 1: Infraestrutura Backend (Supabase)
-- [ ] Configurar credenciais no .env.local
-- [ ] Criar migrations SQL completas
-- [ ] Configurar Storage bucket
+_Nenhuma tarefa em andamento no momento._
 
 ---
 
 ## 📋 PENDENTE
 
-### Fase 1: Infraestrutura Backend (Supabase)
-- [ ] Criar migrations SQL completas
-  - [ ] Tabela `user_addresses`
-  - [ ] Tabela `deliveries`
-  - [ ] Tabela `delivery_events`
-  - [ ] Tabela `push_subscriptions`
-  - [ ] Configurar RLS (Row Level Security) em todas as tabelas
-  - [ ] Criar índices de performance
-- [ ] Configurar Supabase Storage
-  - [ ] Criar bucket `delivery-photos`
-  - [ ] Configurar políticas de acesso
-- [ ] Edge Functions
-  - [ ] `/health` - Keep-alive para plano free
-  - [ ] `/notify-delivery-update` - Web Push + Whapi.Cloud fallback
+### Fase 1: Infraestrutura Backend (Supabase) - PRÓXIMA
+- [ ] Obter credenciais do Supabase e configurar .env.local
+- [ ] Executar migrations SQL no dashboard
+- [ ] Verificar bucket delivery-photos
+- [ ] Instalar Supabase CLI
+- [ ] Gerar chaves VAPID
+- [ ] Deploy Edge Function health
+- [ ] Deploy Edge Function notify-delivery-update
+- [ ] Configurar token Whapi.Cloud
+- [ ] Configurar keep-alive no UptimeRobot
 
 ### Fase 2: PWA e Service Worker
 - [ ] Configurar manifest.json

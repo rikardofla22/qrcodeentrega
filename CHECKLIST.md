@@ -47,102 +47,80 @@
 
 ---
 
-## 🗄️ FASE 1: INFRAESTRUTURA BACKEND (SUPABASE)
+## 🗄️ FASE 1: INFRAESTRUTURA BACKEND (SUPABASE) ✅ ARQUIVOS COMPLETOS
 
 ### Configuração do Projeto Supabase
 - [ ] Criar conta Supabase (já feito - fabricadedesafios.tv@gmail.com)
 - [ ] Criar novo projeto no dashboard
 - [ ] Copiar URL e anon key do projeto
-- [ ] Criar arquivo `.env.local` no projeto
+- [ ] Criar arquivo `.env.local` no projeto (já existe)
 - [ ] Adicionar `VITE_SUPABASE_URL=`
 - [ ] Adicionar `VITE_SUPABASE_ANON_KEY=`
-- [ ] Adicionar `.env.local` no `.gitignore`
+- [x] Adicionar `.env.local` no `.gitignore` (já feito)
 
-### Migration 001: Tabela user_addresses
-- [ ] Criar arquivo `001_create_user_addresses.sql`
-- [ ] Definir schema da tabela
-- [ ] Adicionar constraints e defaults
-- [ ] Configurar RLS policies:
-  - [ ] `SELECT` próprio usuário
-  - [ ] `INSERT` próprio usuário
-  - [ ] `UPDATE` próprio usuário
-  - [ ] `DELETE` próprio usuário
-- [ ] Criar índices:
-  - [ ] `idx_user_addresses_user_id`
-  - [ ] `idx_user_addresses_cep`
-- [ ] Executar migration no Supabase
+### Migration 001: Tabela user_addresses ✅
+- [x] Criar arquivo `001_create_user_addresses.sql`
+- [x] Definir schema da tabela (UUID, user_id FK, location_type, cep, street, etc.)
+- [x] Adicionar constraints e defaults (CHECK location_type, JSONB details)
+- [x] Configurar RLS policies (SELECT/INSERT/UPDATE/DELETE próprio usuário)
+- [x] Criar índices (idx_user_id, idx_cep, idx_location_type)
+- [x] Criar trigger updated_at
+- [ ] Executar migration no Supabase dashboard
 
-### Migration 002: Tabela deliveries
-- [ ] Criar arquivo `002_create_deliveries.sql`
-- [ ] Definir schema da tabela
-- [ ] Gerar trigger para `qr_token` único
-- [ ] Configurar RLS policies:
-  - [ ] `SELECT` público se tiver qr_token
-  - [ ] `INSERT` authenticated users
-  - [ ] `UPDATE` apenas status pelo entregador
-- [ ] Criar índices:
-  - [ ] `idx_deliveries_qr_token` UNIQUE
-  - [ ] `idx_deliveries_customer_id`
-  - [ ] `idx_deliveries_address_id`
-  - [ ] `idx_deliveries_status`
-- [ ] Executar migration no Supabase
+### Migration 002: Tabela deliveries ✅
+- [x] Criar arquivo `002_create_deliveries.sql`
+- [x] Definir schema da tabela (UUID, qr_token UNIQUE, customer_id, address_id FK)
+- [x] Gerar função generate_qr_token() com 32 chars high entropy
+- [x] Criar trigger para auto-generate qr_token
+- [x] Configurar RLS policies (public SELECT, authenticated INSERT, anyone UPDATE status)
+- [x] Criar índices (UNIQUE qr_token, customer_id, address_id, status, created_at)
+- [ ] Executar migration no Supabase dashboard
 
-### Migration 003: Tabela delivery_events
-- [ ] Criar arquivo `003_create_delivery_events.sql`
-- [ ] Definir schema da tabela
-- [ ] Configurar RLS policies:
-  - [ ] `SELECT` vinculado ao delivery
-  - [ ] `INSERT` authenticated ou público com qr_token
-- [ ] Criar índices:
-  - [ ] `idx_delivery_events_delivery_id`
-  - [ ] `idx_delivery_events_created_at`
-- [ ] Executar migration no Supabase
+### Migration 003: Tabela delivery_events ✅
+- [x] Criar arquivo `003_create_delivery_events.sql`
+- [x] Definir schema (UUID, delivery_id FK, status, observation, photo_url)
+- [x] Configurar RLS policies (public SELECT/INSERT via delivery access)
+- [x] Criar índices (delivery_id, created_at, status)
+- [x] Criar trigger para auto-update deliveries.current_status
+- [ ] Executar migration no Supabase dashboard
 
-### Migration 004: Tabela push_subscriptions
-- [ ] Criar arquivo `004_create_push_subscriptions.sql`
-- [ ] Definir schema da tabela
-- [ ] Configurar RLS policies:
-  - [ ] `SELECT` próprio usuário
-  - [ ] `INSERT` próprio usuário ou vinculado a delivery
-  - [ ] `DELETE` próprio usuário
-- [ ] Criar índices:
-  - [ ] `idx_push_subscriptions_user_id`
-  - [ ] `idx_push_subscriptions_delivery_id`
-  - [ ] `idx_push_subscriptions_endpoint` UNIQUE
-- [ ] Executar migration no Supabase
+### Migration 004: Tabela push_subscriptions ✅
+- [x] Criar arquivo `004_create_push_subscriptions.sql`
+- [x] Definir schema (UUID, user_id/delivery_id FKs nullable, endpoint UNIQUE, p256dh, auth)
+- [x] Configurar RLS policies (users own subs, service_role read all)
+- [x] Criar índices (UNIQUE endpoint, user_id, delivery_id)
+- [ ] Executar migration no Supabase dashboard
 
-### Supabase Storage
-- [ ] Criar bucket `delivery-photos` no dashboard
-- [ ] Configurar bucket como público (read)
-- [ ] Configurar política de upload:
-  - [ ] Permitir authenticated users
-  - [ ] Permitir público com referência a delivery válido
-- [ ] Testar upload manual via dashboard
+### Supabase Storage ✅
+- [x] Criar migration `005_create_storage_bucket.sql`
+- [x] Criar bucket `delivery-photos` (public read)
+- [x] Configurar política de upload (authenticated + path validation)
+- [x] Configurar política de delete (users own photos)
+- [ ] Executar migration no Supabase dashboard
+- [ ] Verificar bucket no dashboard Storage
 
 ### Edge Functions Setup
 - [ ] Instalar Supabase CLI: `npm install -g supabase`
 - [ ] Login no CLI: `supabase login`
 - [ ] Link projeto: `supabase link --project-ref <ref>`
 
-### Edge Function: health
-- [ ] Criar arquivo `index.ts` em `/supabase/functions/health/`
-- [ ] Implementar query simples `SELECT 1`
-- [ ] Adicionar CORS headers
+### Edge Function: health ✅
+- [x] Criar arquivo `index.ts` em `/supabase/functions/health/`
+- [x] Implementar query simples `SELECT id FROM deliveries LIMIT 1`
+- [x] Adicionar CORS headers
+- [x] Retornar JSON com status healthy + timestamp
 - [ ] Testar localmente: `supabase functions serve health`
 - [ ] Deploy: `supabase functions deploy health`
 - [ ] Testar endpoint em produção
 - [ ] Configurar cron externo (UptimeRobot, cron-job.org)
 
-### Edge Function: notify-delivery-update
-- [ ] Criar arquivo `index.ts` em `/supabase/functions/notify-delivery-update/`
-- [ ] Instalar `npm install web-push` no contexto Deno
-- [ ] Importar tipos necessários
-- [ ] Implementar busca de push_subscriptions
-- [ ] Implementar envio Web Push
-- [ ] Implementar fallback Whapi.Cloud
-- [ ] Adicionar tratamento de erros
-- [ ] Adicionar logging
-- [ ] Testar localmente
+### Edge Function: notify-delivery-update ✅
+- [x] Criar arquivo `index.ts` em `/supabase/functions/notify-delivery-update/`
+- [x] Implementar busca de delivery + subscriptions
+- [x] Implementar envio Web Push com web-push lib (Deno import)
+- [x] Implementar fallback Whapi.Cloud
+- [x] Adicionar tratamento de erros e logging
+- [x] Adicionar remoção de subscriptions inválidas (410 Gone)
 - [ ] Deploy: `supabase functions deploy notify-delivery-update`
 - [ ] Testar em produção
 
@@ -156,7 +134,7 @@
 - [ ] Criar conta no Whapi.Cloud
 - [ ] Obter token de API
 - [ ] Adicionar `WHAPI_TOKEN` no Supabase Secrets
-- [ ] Documentar em contas.md
+- [ ] Adicionar em contas.md
 - [ ] Testar endpoint de envio de mensagem
 
 ---
@@ -557,15 +535,16 @@
 **Progresso Geral:** 23%
 
 **Fase 0 (Setup Inicial):** ✅ 100% Completa (42/42 tarefas)
-**Fase 1 (Backend):** 🚧 0% (0/48 tarefas estimadas)
+**Fase 1 (Backend SQL + Edge Functions):** ✅ 100% Arquivos Prontos (27/27 tarefas)
+**Fase 1 (Deploy no Supabase):** 🚧 Aguardando Execução (0/9 tarefas)
 
 ---
 
 **Última Revisão:** 2024-12-05
 
-**Próximo Milestone:** Fase 1 - Infraestrutura Backend Supabase
+**Próximo Milestone:** Executar migrations no Supabase + Deploy Edge Functions
 
-**Tempo Estimado Fase 1:** 2-3 horas
+**Tempo Estimado:** 30-45 minutos (apenas execução/deploy)
 
 ---
 
