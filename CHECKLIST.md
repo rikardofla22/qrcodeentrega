@@ -1,0 +1,577 @@
+# ✅ CHECKLIST DE DESENVOLVIMENTO — QR ENTREGA
+
+**Use este arquivo para marcar progresso granular em cada tarefa.**
+
+---
+
+## 🏗️ FASE 0: SETUP INICIAL ✅ COMPLETA
+
+### Ambiente Local
+- [x] Node.js instalado (v24.20.0)
+- [x] Git configurado (v2.55.0)
+- [x] VS Code ou IDE configurado
+- [x] Clone do repositório funcionando
+
+### Inicialização do Projeto
+- [x] `npm create vite@latest` executado
+- [x] Template React + TypeScript selecionado
+- [x] `npm install` concluído sem erros
+- [x] `npm run build` testado e funcionando
+
+### Dependências Base
+- [x] `npm install -D tailwindcss postcss autoprefixer`
+- [x] `npm install -D @tailwindcss/postcss` (plugin v4)
+- [x] Configurar `tailwind.config.js`
+- [x] Configurar `postcss.config.js`
+- [x] Adicionar diretivas Tailwind no CSS
+- [x] `npm install @supabase/supabase-js`
+- [x] `npm install vite-plugin-pwa -D`
+- [x] `npm install workbox-window`
+- [x] `npm install lucide-react`
+- [x] `npm install react-router-dom`
+
+### Estrutura de Pastas
+- [x] Criar `/src/routes/`
+- [x] Criar `/src/components/ui/`
+- [x] Criar `/src/components/onboarding/`
+- [x] Criar `/src/components/delivery/`
+- [x] Criar `/src/flows/`
+- [x] Criar `/src/hooks/`
+- [x] Criar `/src/services/`
+- [x] Criar `/src/types/`
+- [x] Criar `/src/utils/`
+- [x] Criar `/public/` (se não existir)
+- [x] Criar `/supabase/migrations/`
+- [x] Criar `/supabase/functions/health/`
+- [x] Criar `/supabase/functions/notify-delivery-update/`
+
+---
+
+## 🗄️ FASE 1: INFRAESTRUTURA BACKEND (SUPABASE)
+
+### Configuração do Projeto Supabase
+- [ ] Criar conta Supabase (já feito - fabricadedesafios.tv@gmail.com)
+- [ ] Criar novo projeto no dashboard
+- [ ] Copiar URL e anon key do projeto
+- [ ] Criar arquivo `.env.local` no projeto
+- [ ] Adicionar `VITE_SUPABASE_URL=`
+- [ ] Adicionar `VITE_SUPABASE_ANON_KEY=`
+- [ ] Adicionar `.env.local` no `.gitignore`
+
+### Migration 001: Tabela user_addresses
+- [ ] Criar arquivo `001_create_user_addresses.sql`
+- [ ] Definir schema da tabela
+- [ ] Adicionar constraints e defaults
+- [ ] Configurar RLS policies:
+  - [ ] `SELECT` próprio usuário
+  - [ ] `INSERT` próprio usuário
+  - [ ] `UPDATE` próprio usuário
+  - [ ] `DELETE` próprio usuário
+- [ ] Criar índices:
+  - [ ] `idx_user_addresses_user_id`
+  - [ ] `idx_user_addresses_cep`
+- [ ] Executar migration no Supabase
+
+### Migration 002: Tabela deliveries
+- [ ] Criar arquivo `002_create_deliveries.sql`
+- [ ] Definir schema da tabela
+- [ ] Gerar trigger para `qr_token` único
+- [ ] Configurar RLS policies:
+  - [ ] `SELECT` público se tiver qr_token
+  - [ ] `INSERT` authenticated users
+  - [ ] `UPDATE` apenas status pelo entregador
+- [ ] Criar índices:
+  - [ ] `idx_deliveries_qr_token` UNIQUE
+  - [ ] `idx_deliveries_customer_id`
+  - [ ] `idx_deliveries_address_id`
+  - [ ] `idx_deliveries_status`
+- [ ] Executar migration no Supabase
+
+### Migration 003: Tabela delivery_events
+- [ ] Criar arquivo `003_create_delivery_events.sql`
+- [ ] Definir schema da tabela
+- [ ] Configurar RLS policies:
+  - [ ] `SELECT` vinculado ao delivery
+  - [ ] `INSERT` authenticated ou público com qr_token
+- [ ] Criar índices:
+  - [ ] `idx_delivery_events_delivery_id`
+  - [ ] `idx_delivery_events_created_at`
+- [ ] Executar migration no Supabase
+
+### Migration 004: Tabela push_subscriptions
+- [ ] Criar arquivo `004_create_push_subscriptions.sql`
+- [ ] Definir schema da tabela
+- [ ] Configurar RLS policies:
+  - [ ] `SELECT` próprio usuário
+  - [ ] `INSERT` próprio usuário ou vinculado a delivery
+  - [ ] `DELETE` próprio usuário
+- [ ] Criar índices:
+  - [ ] `idx_push_subscriptions_user_id`
+  - [ ] `idx_push_subscriptions_delivery_id`
+  - [ ] `idx_push_subscriptions_endpoint` UNIQUE
+- [ ] Executar migration no Supabase
+
+### Supabase Storage
+- [ ] Criar bucket `delivery-photos` no dashboard
+- [ ] Configurar bucket como público (read)
+- [ ] Configurar política de upload:
+  - [ ] Permitir authenticated users
+  - [ ] Permitir público com referência a delivery válido
+- [ ] Testar upload manual via dashboard
+
+### Edge Functions Setup
+- [ ] Instalar Supabase CLI: `npm install -g supabase`
+- [ ] Login no CLI: `supabase login`
+- [ ] Link projeto: `supabase link --project-ref <ref>`
+
+### Edge Function: health
+- [ ] Criar arquivo `index.ts` em `/supabase/functions/health/`
+- [ ] Implementar query simples `SELECT 1`
+- [ ] Adicionar CORS headers
+- [ ] Testar localmente: `supabase functions serve health`
+- [ ] Deploy: `supabase functions deploy health`
+- [ ] Testar endpoint em produção
+- [ ] Configurar cron externo (UptimeRobot, cron-job.org)
+
+### Edge Function: notify-delivery-update
+- [ ] Criar arquivo `index.ts` em `/supabase/functions/notify-delivery-update/`
+- [ ] Instalar `npm install web-push` no contexto Deno
+- [ ] Importar tipos necessários
+- [ ] Implementar busca de push_subscriptions
+- [ ] Implementar envio Web Push
+- [ ] Implementar fallback Whapi.Cloud
+- [ ] Adicionar tratamento de erros
+- [ ] Adicionar logging
+- [ ] Testar localmente
+- [ ] Deploy: `supabase functions deploy notify-delivery-update`
+- [ ] Testar em produção
+
+### Configuração VAPID
+- [ ] Gerar chaves VAPID: `npx web-push generate-vapid-keys`
+- [ ] Adicionar `VAPID_PUBLIC_KEY` no .env.local
+- [ ] Adicionar `VAPID_PRIVATE_KEY` no Supabase Secrets
+- [ ] Adicionar `VAPID_SUBJECT` (mailto: ou https://)
+
+### Configuração Whapi.Cloud
+- [ ] Criar conta no Whapi.Cloud
+- [ ] Obter token de API
+- [ ] Adicionar `WHAPI_TOKEN` no Supabase Secrets
+- [ ] Documentar em contas.md
+- [ ] Testar endpoint de envio de mensagem
+
+---
+
+## 📱 FASE 2: PWA E SERVICE WORKER
+
+### Configuração vite-plugin-pwa
+- [ ] Configurar plugin no `vite.config.ts`
+- [ ] Definir `registerType: 'autoUpdate'`
+- [ ] Configurar `workbox` strategies
+- [ ] Adicionar `manifest` inline ou arquivo separado
+
+### manifest.json (ou inline no vite.config)
+- [ ] `name`: "QR Entrega - Rastreio e Comprovante"
+- [ ] `short_name`: "QR Entrega"
+- [ ] `description`: Texto descritivo
+- [ ] `theme_color`: "#277DA1"
+- [ ] `background_color`: "#F8FAFC"
+- [ ] `display`: "standalone"
+- [ ] `orientation`: "portrait"
+- [ ] `scope`: "/"
+- [ ] `start_url`: "/"
+- [ ] `icons`: Array de ícones (192x192, 512x512)
+
+### Ícones PWA
+- [ ] Criar ícone base 512x512 PNG
+- [ ] Gerar variações (192, 384, 512)
+- [ ] Adicionar em `/public/icons/`
+- [ ] Referenciar no manifest
+
+### Service Worker Customizado (sw.js)
+- [ ] Criar arquivo `/public/sw.js`
+- [ ] Importar Workbox se necessário
+- [ ] Configurar cache strategy para assets estáticos
+- [ ] Configurar cache strategy para API calls
+- [ ] Implementar evento `push`:
+  - [ ] Extrair payload (título, body, url, icon)
+  - [ ] Exibir notificação com `self.registration.showNotification`
+- [ ] Implementar evento `notificationclick`:
+  - [ ] Fechar notificação
+  - [ ] Abrir ou focar janela com URL do rastreio
+- [ ] Testar Service Worker no Chrome DevTools
+
+### Testes PWA
+- [ ] Testar instalação no Android Chrome
+- [ ] Testar notificações no Android
+- [ ] Testar modo offline básico
+- [ ] Testar no iOS Safari (modo standalone)
+- [ ] Validar com Lighthouse PWA audit
+
+---
+
+## 🗣️ FASE 3: MÓDULO DE CADASTRO CONVERSACIONAL
+
+### Types (src/types/address.ts)
+- [ ] Interface `LocationType`
+- [ ] Interface `AddressDetails`
+- [ ] Interface `AddressCascadeState`
+- [ ] Interface `ConversationStep`
+- [ ] Type guards se necessário
+
+### Flow State Machine (src/flows/addressCascadeFlow.ts)
+- [ ] Definir enum de passos da conversa
+- [ ] Função `getNextStep(currentStep, answer)`
+- [ ] Função `buildFormattedInstructions(details)`
+- [ ] Função `validateStep(step, answer)`
+- [ ] Lógica de ramificação por `location_type`:
+  - [ ] Casa individual
+  - [ ] Condomínio/Prédio
+  - [ ] Vila/Quintal
+  - [ ] Sítio/Parque
+  - [ ] Comércio/Trabalho
+
+### Componentes UI Base (src/components/ui/)
+- [ ] `Button.tsx` - Botão estilizado
+- [ ] `Card.tsx` - Cartão de conteúdo
+- [ ] `Input.tsx` - Campo de texto estilizado
+- [ ] `Badge.tsx` - Badge de status
+- [ ] `Spinner.tsx` - Loading spinner
+
+### Componentes Onboarding (src/components/onboarding/)
+- [ ] `ChatBubble.tsx` - Balão de pergunta do sistema
+- [ ] `QuickReplyButtons.tsx` - Botões de resposta rápida
+- [ ] `TextInputStep.tsx` - Campo de texto conversacional
+- [ ] `AddressSummaryCard.tsx` - Cartão de resumo do endereço
+- [ ] `ViaCepLookup.tsx` - Busca de CEP com ViaCEP
+
+### Hook de CEP (src/hooks/useViaCep.ts)
+- [ ] Hook customizado para buscar CEP
+- [ ] Loading state
+- [ ] Error handling
+- [ ] Retornar dados formatados
+
+### Página Principal de Cadastro (src/routes/OnboardingPage.tsx)
+- [ ] State management (useState ou useReducer)
+- [ ] Renderização condicional por passo
+- [ ] Integração com flow machine
+- [ ] Scroll automático para nova pergunta
+- [ ] Animações de entrada/saída
+- [ ] Botão de confirmação final
+- [ ] Persistência no Supabase ao confirmar
+
+### Service de Endereços (src/services/addressService.ts)
+- [ ] `createAddress(addressData)` - Salvar no Supabase
+- [ ] `getAddressesByUser(userId)` - Listar endereços
+- [ ] `updateAddress(id, data)` - Atualizar
+- [ ] `deleteAddress(id)` - Remover
+- [ ] Error handling e tipos
+
+### Testes do Fluxo
+- [ ] Testar cada ramificação de tipo de local
+- [ ] Validar campos obrigatórios
+- [ ] Testar busca de CEP
+- [ ] Validar formatação do resumo
+- [ ] Testar persistência no banco
+
+---
+
+## 🚚 FASE 4: FLUXO DO ENTREGADOR
+
+### Types (src/types/delivery.ts)
+- [ ] Interface `Delivery`
+- [ ] Interface `DeliveryEvent`
+- [ ] Enum `DeliveryStatus`
+- [ ] Interface `PhotoUpload`
+
+### Rota do Entregador (src/routes/DeliveryActionPage.tsx)
+- [ ] Hook do router para capturar `:qr_token`
+- [ ] Buscar dados do delivery no Supabase
+- [ ] Loading state
+- [ ] Error state (QR inválido, já entregue, etc.)
+- [ ] Renderizar componentes principais
+
+### Componentes Delivery (src/components/delivery/)
+- [ ] `AddressDisplayCard.tsx` - Exibir endereço formatado
+- [ ] `StatusButtons.tsx` - Botões Verde/Laranja/Vermelho
+- [ ] `ObservationInput.tsx` - Campo + chips sugeridos
+- [ ] `PhotoCapture.tsx` - Input de câmera
+- [ ] `CompressionPreview.tsx` - Preview antes do upload
+
+### Hook de Compressão (src/hooks/useImageCompression.ts)
+- [ ] Função de compressão via Canvas API
+- [ ] Redimensionar para max 1280px
+- [ ] Comprimir para JPEG quality 0.8
+- [ ] Target ~400KB
+- [ ] Retornar Blob comprimido
+
+### Service de Delivery (src/services/deliveryService.ts)
+- [ ] `getDeliveryByToken(qr_token)`
+- [ ] `createDeliveryEvent(deliveryId, eventData)`
+- [ ] `updateDeliveryStatus(deliveryId, status)`
+- [ ] `uploadPhoto(file, deliveryId)` - Upload para Storage
+- [ ] Chamar Edge Function de notificação após salvar
+
+### Fluxo Completo do Entregador
+- [ ] Escanear QR -> Abrir `/e/:qr_token`
+- [ ] Ver endereço e instruções
+- [ ] Selecionar status
+- [ ] Preencher observação (opcional)
+- [ ] Tirar foto
+- [ ] Ver preview comprimida
+- [ ] Enviar
+- [ ] Feedback de sucesso
+- [ ] Opção de registrar nova entrega
+
+### Testes
+- [ ] Testar com QR válido
+- [ ] Testar com QR inválido
+- [ ] Testar compressão de imagens grandes
+- [ ] Testar upload de foto
+- [ ] Verificar salvamento no banco
+- [ ] Verificar disparo de notificação
+
+---
+
+## 👤 FASE 5: RASTREIO DO CLIENTE
+
+### Rota de Rastreio (src/routes/TrackingPage.tsx)
+- [ ] Hook do router para capturar `:qr_token`
+- [ ] Buscar delivery e eventos no Supabase
+- [ ] Polling ou Realtime subscription para updates
+- [ ] Exibir timeline de eventos
+- [ ] Exibir fotos de comprovante
+
+### Componentes de Rastreio
+- [ ] `TimelineEvent.tsx` - Item da timeline
+- [ ] `StatusBadge.tsx` - Badge colorido por status
+- [ ] `PhotoGallery.tsx` - Galeria de fotos
+- [ ] `PushNotificationPrompt.tsx` - Banner de ativação
+
+### Detecção de Plataforma (src/utils/platformDetect.ts)
+- [ ] Função `isIOS()` - Detectar iOS via User-Agent
+- [ ] Função `isStandalone()` - Detectar modo PWA
+- [ ] Função `isAndroid()`
+- [ ] Função `supportsWebPush()`
+
+### Hook de Push Subscription (src/hooks/usePushSubscription.ts)
+- [ ] Verificar permissão de notificação
+- [ ] Solicitar permissão
+- [ ] Obter PushSubscription
+- [ ] Converter para JSON
+- [ ] Salvar no Supabase
+- [ ] Estado de loading e erro
+
+### Service de Push (src/services/pushService.ts)
+- [ ] `requestNotificationPermission()`
+- [ ] `subscribeToPush(deliveryId?, userId?)`
+- [ ] `unsubscribeFromPush(subscriptionId)`
+- [ ] `savePushSubscription(subscriptionData)`
+
+### Banner iOS (src/components/IOSInstallBanner.tsx)
+- [ ] Detectar iOS não-standalone
+- [ ] Exibir instruções visuais
+- [ ] Ícone de compartilhar + "Adicionar à Tela de Início"
+- [ ] Permitir fechar banner (salvar no localStorage)
+
+### Botão de Ativação de Notificações
+- [ ] Exibir apenas em plataformas compatíveis
+- [ ] Ocultar se já subscrito
+- [ ] Feedback visual ao ativar
+- [ ] Tratar recusa do usuário
+
+### Testes
+- [ ] Testar timeline em Android
+- [ ] Testar ativação de push em Android
+- [ ] Testar banner em iOS Safari
+- [ ] Testar modo standalone em iOS
+- [ ] Verificar salvamento de subscription no banco
+- [ ] Verificar recebimento de notificação real
+
+---
+
+## 💬 FASE 6: INTEGRAÇÃO WHAPI.CLOUD
+
+### Configuração
+- [ ] Obter token Whapi.Cloud (já em contas.md)
+- [ ] Adicionar `WHAPI_TOKEN` em Supabase Secrets
+- [ ] Documentar rate limits do plano sandbox
+
+### Implementação na Edge Function
+- [ ] Função `sendWhatsAppNotification(phone, message, link)`
+- [ ] Formatar número de telefone (padrão internacional)
+- [ ] Construir payload da mensagem
+- [ ] Enviar via `fetch` para Whapi.Cloud API
+- [ ] Tratar resposta de sucesso/erro
+- [ ] Log de tentativas
+
+### Lógica de Fallback
+- [ ] Verificar se existem push_subscriptions ativas
+- [ ] Se não existir nenhuma, executar fallback
+- [ ] Verificar se `customer_whatsapp` está preenchido
+- [ ] Enviar mensagem formatada com status e link
+
+### Template de Mensagem WhatsApp
+- [ ] Título: "🚚 Atualização da sua entrega"
+- [ ] Status: "Sua entrega foi [STATUS]"
+- [ ] Observação: "[OBSERVAÇÃO DO ENTREGADOR]"
+- [ ] Link: "Ver comprovante: [URL]"
+
+### Testes
+- [ ] Testar envio manual via Postman/Insomnia
+- [ ] Testar fallback automático (sem push subscription)
+- [ ] Verificar formatação da mensagem
+- [ ] Verificar rate limits
+- [ ] Testar com número inválido (error handling)
+
+---
+
+## 🧪 FASE 7: TESTES E AJUSTES
+
+### Testes de Fluxo Completo
+- [ ] Usuário cria conta (Auth Supabase ou anônimo)
+- [ ] Usuário cadastra endereço pelo fluxo conversacional
+- [ ] Sistema gera QR Code vinculado a um delivery
+- [ ] Entregador escaneia QR Code
+- [ ] Entregador vê endereço formatado
+- [ ] Entregador registra status + foto
+- [ ] Cliente recebe notificação (Push ou WhatsApp)
+- [ ] Cliente visualiza comprovante no rastreio
+
+### Testes de PWA
+- [ ] Instalar PWA no Android via Chrome
+- [ ] Instalar PWA no iOS (Add to Home Screen)
+- [ ] Testar funcionamento offline básico
+- [ ] Testar notificações push em foreground
+- [ ] Testar notificações push em background
+- [ ] Testar click em notificação abrindo app
+
+### Testes de Compressão e Upload
+- [ ] Tirar foto de 5MB+ e verificar compressão
+- [ ] Upload de foto comprimida para Storage
+- [ ] Verificar URL pública da foto
+- [ ] Verificar exibição da foto no rastreio
+
+### Testes de Performance
+- [ ] Lighthouse audit (Performance, PWA, Accessibility)
+- [ ] Testar em rede 3G lenta
+- [ ] Verificar tempo de carregamento inicial
+- [ ] Verificar tamanho do bundle
+- [ ] Otimizar imagens e assets se necessário
+
+### Testes de Segurança
+- [ ] Verificar RLS em todas as tabelas
+- [ ] Testar acesso não autorizado a deliveries
+- [ ] Verificar sanitização de inputs
+- [ ] Testar injection em campos de texto
+- [ ] Verificar CORS nas Edge Functions
+
+### Testes de UX Mobile
+- [ ] Testar em telas pequenas (320px)
+- [ ] Testar em telas grandes (tablets)
+- [ ] Verificar contraste sob luz solar (simulação)
+- [ ] Testar botões com dedo (mínimo 44x44px)
+- [ ] Validar hierarquia visual
+- [ ] Verificar feedback de loading em todas as ações
+
+### Ajustes Finais
+- [ ] Corrigir bugs encontrados
+- [ ] Ajustar textos e labels
+- [ ] Polir animações e transições
+- [ ] Adicionar mensagens de erro amigáveis
+- [ ] Adicionar feedback de sucesso claro
+
+---
+
+## 🚀 FASE 8: DEPLOY E PRODUÇÃO
+
+### Preparação do Build
+- [ ] Revisar variáveis de ambiente
+- [ ] Criar `.env.production` se necessário
+- [ ] Executar `npm run build`
+- [ ] Verificar bundle size
+- [ ] Testar preview: `npm run preview`
+
+### Deploy do Frontend
+- [ ] Escolher plataforma (Vercel, Netlify, Supabase Hosting)
+- [ ] Conectar repositório GitHub
+- [ ] Configurar variáveis de ambiente na plataforma
+- [ ] Configurar comando de build: `npm run build`
+- [ ] Configurar output directory: `dist`
+- [ ] Deploy automático em push para main
+- [ ] Verificar URL de produção funcionando
+
+### Deploy das Edge Functions
+- [ ] Deploy `health`: `supabase functions deploy health`
+- [ ] Deploy `notify-delivery-update`: `supabase functions deploy notify-delivery-update`
+- [ ] Verificar logs: `supabase functions logs <function-name>`
+- [ ] Testar endpoints de produção
+
+### Configuração de Domínio
+- [ ] Registrar domínio (opcional)
+- [ ] Configurar DNS apontando para o hosting
+- [ ] Configurar SSL/TLS (geralmente automático)
+- [ ] Atualizar URLs no manifest e configs
+
+### Configuração Keep-Alive
+- [ ] Criar conta no UptimeRobot ou cron-job.org
+- [ ] Configurar monitor HTTP para `/health`
+- [ ] Intervalo: a cada 3-4 dias
+- [ ] Alertas por email em caso de falha
+
+### Documentação Final
+- [ ] Atualizar README.md com instruções de setup
+- [ ] Documentar variáveis de ambiente necessárias
+- [ ] Documentar fluxos principais
+- [ ] Criar guia para entregadores
+- [ ] Criar guia para administradores
+- [ ] Documentar limitações do plano free
+
+### Monitoramento Inicial
+- [ ] Configurar alertas de erro no Supabase
+- [ ] Monitorar uso de Storage
+- [ ] Monitorar uso de bandwidth
+- [ ] Monitorar execuções de Edge Functions
+- [ ] Verificar logs de produção diariamente na primeira semana
+
+### Checklist de Produção
+- [ ] Todas as features principais funcionando
+- [ ] RLS testado e validado
+- [ ] SSL habilitado
+- [ ] Backups configurados (Supabase automático)
+- [ ] Domínio configurado (se aplicável)
+- [ ] Keep-alive funcionando
+- [ ] Notificações testadas em produção
+- [ ] PWA instalável em Android e iOS
+- [ ] Performance aceitável (Lighthouse > 80)
+
+---
+
+## 📊 MÉTRICAS DE PROGRESSO
+
+**Total de Tarefas:** ~200+
+
+**Concluídas:** 42
+**Em Andamento:** 3  
+**Pendentes:** ~155+
+
+**Progresso Geral:** 35%
+
+**Fase 0 (Setup Inicial):** ✅ 100% Completa (42/42 tarefas)
+**Fase 1 (Backend):** 🚧 0% (0/50 tarefas)
+
+---
+
+**Última Revisão:** 2025-01-05
+
+**Próximo Milestone:** Fase 1 - Infraestrutura Backend Supabase
+
+**Tempo Estimado Fase 1:** 2-3 horas
+
+---
+
+**LEGENDA:**
+- [ ] Pendente
+- [x] Concluído
+- [~] Em Andamento
+- [!] Bloqueado
+- [?] Dúvida/Decisão Necessária
