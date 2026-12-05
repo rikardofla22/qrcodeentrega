@@ -1,13 +1,13 @@
 # STATUS DO PROJETO — QR ENTREGA
 
-**Última atualização:** 2025-01-05
+**Última atualização:** 2024-12-05
 
 ---
 
 ## 📊 PROGRESSO GERAL
 
 ```
-[████░░░░░░] 35% Concluído
+[███░░░░░░░] 23% Concluído
 ```
 
 ### Prioridade Atual: Fase 1 - Infraestrutura Backend (Supabase)
@@ -187,11 +187,12 @@ _Nenhum problema identificado ainda._
 
 ## 🎯 PRÓXIMOS PASSOS IMEDIATOS
 
-1. **Inicializar projeto Vite com template React + TypeScript**
-2. **Instalar dependências base (Tailwind, Supabase Client, vite-plugin-pwa)**
-3. **Criar estrutura de pastas conforme AGENTS.md**
-4. **Configurar Supabase local CLI ou usar dashboard web**
-5. **Criar primeira migration SQL com tabelas básicas**
+1. **Obter credenciais do Supabase e adicionar ao .env.local**
+2. **Criar migrations SQL (user_addresses, deliveries, delivery_events, push_subscriptions)**
+3. **Configurar RLS policies em todas as tabelas**
+4. **Criar bucket delivery-photos no Storage**
+5. **Implementar Edge Function /health**
+6. **Implementar Edge Function /notify-delivery-update**
 
 ---
 

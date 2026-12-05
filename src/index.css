@@ -1,6 +1,25 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  /* Brand colors - Blue petroleum */
+  --color-brand-50: #E0F2F7;
+  --color-brand-100: #B3E0ED;
+  --color-brand-200: #80CBE2;
+  --color-brand-300: #4DB6D7;
+  --color-brand-400: #27A6CF;
+  --color-brand-500: #277DA1; /* Primary */
+  --color-brand-600: #1D6B8C;
+  --color-brand-700: #145770;
+  --color-brand-800: #0C4354;
+  --color-brand-900: #062F3B;
+  
+  /* Status colors */
+  --color-delivered: #16A34A;
+  --color-delivered-dark: #2D6A4F;
+  --color-left-at-counter: #F77F00;
+  --color-left-at-counter-dark: #D97706;
+  --color-not-delivered: #DC2626;
+}
 
 :root {
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
