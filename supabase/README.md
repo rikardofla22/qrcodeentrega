@@ -32,18 +32,32 @@ supabase/
 
 ### 2. Obter Credenciais
 
-No dashboard do projeto, vá em **Settings > API**:
+No dashboard do projeto, vá em **Settings > API Keys**:
 
-- **Project URL**: `https://seu-projeto.supabase.co`
-- **anon public**: `eyJhbGc...` (chave pública para o frontend)
-- **service_role**: `eyJhbGc...` (chave admin, NUNCA expor no frontend)
+#### ⚠️ IMPORTANTE: Use as Novas Chaves!
+
+A Supabase está depreciando as chaves antigas (`anon` e `service_role`) em **janeiro de 2027**.
+
+1. Na aba **"Publishable and secret API keys"**:
+   - Se você ver um botão **"Create new API keys"**, clique nele
+   - Isso adiciona as novas chaves ao lado das antigas (ambas funcionam simultaneamente)
+
+2. Copie as **NOVAS chaves** (não as antigas):
+   - **Project URL**: `https://seu-projeto.supabase.co`
+   - **Publishable key (default)**: `sb_publishable_xxx...` ← Use esta (substitui a "anon")
+   - **Secret key (default)**: `sb_secret_xxx...` ← Use esta no backend (substitui "service_role")
+
+**NÃO use** `anon` nem `service_role` em código novo!
 
 Adicione no arquivo `.env.local` do projeto:
 
 ```env
 VITE_SUPABASE_URL=https://seu-projeto.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGc...
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxx...
 ```
+
+**Leitura adicional:**
+- [Migrating to new API keys](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys)
 
 ---
 
@@ -131,11 +145,28 @@ supabase secrets set VAPID_PUBLIC_KEY=BDxxx...
 supabase secrets set VAPID_PRIVATE_KEY=abc123...
 supabase secrets set VAPID_SUBJECT=mailto:fabricadedesafios.tv@gmail.com
 
-# Whapi.Cloud Token
+# Whapi.Cloud Token (ver seção Whapi.Cloud)
 supabase secrets set WHAPI_TOKEN=seu-token-whapi
 
 # App URL (URL do frontend em produção)
 supabase secrets set APP_URL=https://seu-dominio.com
+```
+
+**Observação sobre as novas chaves Supabase:**
+
+As Edge Functions leem automaticamente as chaves do ambiente via:
+- `SUPABASE_PUBLISHABLE_KEYS` (JSON: `{"default": "sb_publishable_xxx"}`)
+- `SUPABASE_SECRET_KEYS` (JSON: `{"default": "sb_secret_xxx"}`)
+
+Essas variáveis são criadas **automaticamente** pelo Supabase quando você gera as novas chaves no dashboard. Você NÃO precisa configurá-las manualmente.
+
+As funções leem assim:
+```typescript
+const publishableKeys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}')
+const publishableKey = publishableKeys['default']
+
+const secretKeys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}')
+const secretKey = secretKeys['default']
 ```
 
 ### 4. Deploy das Functions

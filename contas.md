@@ -3,6 +3,23 @@ github https://github.com/rikardofla22/qrcodeentrega.git
 supabase conectado ao github
 supabase e github conectado ao email fabricadedesafios.tv@gmail.com
 
+## ⚠️ SUPABASE: Novas Chaves (Importante!)
+A partir de janeiro de 2027, as chaves antigas (anon/service_role) serão depreciadas.
+Este projeto já usa as NOVAS chaves desde o início:
+
+**Frontend (.env.local):**
+- VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxx (substitui "anon")
+
+**Backend (Edge Functions):**
+- SUPABASE_SECRET_KEYS (JSON com "default": "sb_secret_xxx") - substitui "service_role"
+- Lido automaticamente pelas Edge Functions via Deno.env
+
+**Como obter:**
+Dashboard > Settings > API Keys > aba "Publishable and secret API keys"
+Se não existir, clique em "Create new API keys"
+
+Ref: https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys
+
 ## VAPID Keys (Web Push)
 Generated: 2024-12-05
 

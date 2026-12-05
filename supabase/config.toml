@@ -1,0 +1,10 @@
+# Supabase Configuration File
+# https://supabase.com/docs/guides/cli/config
+
+[functions.health]
+# Disable JWT verification for new API keys (publishable/secret)
+verify_jwt = false
+
+[functions.notify-delivery-update]
+# Disable JWT verification for new API keys (publishable/secret)
+verify_jwt = false

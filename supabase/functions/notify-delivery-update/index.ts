@@ -30,10 +30,18 @@ serve(async (req) => {
       throw new Error('Missing required fields: delivery_id and status')
     }
 
-    // Initialize Supabase client with service role for full access
+    // Initialize Supabase client with secret key (replaces deprecated service_role)
+    // Read from new SUPABASE_SECRET_KEYS environment variable
+    const secretKeys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}')
+    const secretKey = secretKeys['default']
+
+    if (!secretKey) {
+      throw new Error('SUPABASE_SECRET_KEYS not configured')
+    }
+
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      secretKey,
       {
         auth: {
           autoRefreshToken: false,

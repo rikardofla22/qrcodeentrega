@@ -17,10 +17,18 @@ serve(async (req) => {
   }
 
   try {
+    // Read the new publishable key (replaces deprecated anon key)
+    const publishableKeys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}')
+    const publishableKey = publishableKeys['default']
+
+    if (!publishableKey) {
+      throw new Error('SUPABASE_PUBLISHABLE_KEYS not configured')
+    }
+
     // Simple query to keep database active
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? ''
+      publishableKey
     )
 
     const { data, error } = await supabaseClient

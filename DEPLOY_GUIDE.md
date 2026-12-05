@@ -19,17 +19,24 @@
 
 No dashboard do seu projeto Supabase:
 
-1. Vá em **Settings > API**
-2. Copie:
+1. Vá em **Settings > API Keys**
+2. Na aba **"Publishable and secret API keys"**:
+   - Se você vir um botão **"Create new API keys"**, clique nele primeiro
+   - Isso cria as novas chaves (publishable e secret) ao lado das antigas (anon e service_role)
+3. Copie as **novas chaves** (não as antigas "anon" e "service_role"):
    - **Project URL**: `https://seu-projeto.supabase.co`
-   - **anon public key**: `eyJhbGc...` (chave longa)
-3. Adicione no arquivo `.env.local`:
+   - **Publishable key (default)**: `sb_publishable_xxx...`
+   - **Secret key (default)**: `sb_secret_xxx...` (anote essa separado, vai usar depois)
+
+4. Adicione no arquivo `.env.local`:
 
 ```env
 VITE_SUPABASE_URL=https://seu-projeto.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGc...sua-chave-aqui
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxx...sua-chave-aqui
 VITE_VAPID_PUBLIC_KEY=BA6OpflNigy1ftGhv3bKTE_mRO7HKpwF3jw6sbMAz6z1t4OE2VNEYcBf78iYYW6URlC6R-IWyH7_aqXqAYDER9k
 ```
+
+**⚠️ IMPORTANTE:** Use as **novas chaves** (`sb_publishable_` e `sb_secret_`), NÃO as antigas (`anon` e `service_role`). As antigas serão depreciadas em janeiro de 2027.
 
 ### 2️⃣ Executar Migrations SQL (10 min)
 
@@ -108,6 +115,8 @@ supabase link --project-ref SEU_PROJECT_REF
 
 ### 7️⃣ Configurar Secrets (3 min)
 
+**IMPORTANTE:** Use a **secret key** (`sb_secret_xxx`) que você copiou no passo 1, não a service_role antiga.
+
 No terminal:
 
 ```bash
@@ -120,6 +129,12 @@ supabase secrets set VAPID_SUBJECT=mailto:fabricadedesafios.tv@gmail.com
 # App URL (trocar pelo seu domínio quando tiver, ou usar localhost por enquanto)
 supabase secrets set APP_URL=http://localhost:5173
 ```
+
+**Observação:** As Edge Functions leem automaticamente as chaves do ambiente via:
+- `SUPABASE_PUBLISHABLE_KEYS` (JSON com chave "default")
+- `SUPABASE_SECRET_KEYS` (JSON com chave "default")
+
+Essas variáveis são criadas automaticamente pelo Supabase quando você gera as novas chaves.
 
 ### 8️⃣ Deploy Edge Functions (5 min)
 
