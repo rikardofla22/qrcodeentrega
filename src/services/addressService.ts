@@ -109,9 +109,18 @@ export async function getUserAddresses(): Promise<SavedAddressItem[]> {
 }
 
 /**
- * Deletes a saved address belonging to the currently authenticated user.
+ * Deletes a saved address and its linked deliveries for the current user.
  */
 export async function deleteUserAddress(addressId: string): Promise<void> {
+  const { error: deliveriesError } = await supabase
+    .from('deliveries')
+    .delete()
+    .eq('address_id', addressId);
+
+  if (deliveriesError) {
+    throw new Error(`Erro ao excluir entregas vinculadas: ${deliveriesError.message}`);
+  }
+
   const { error } = await supabase
     .from('user_addresses')
     .delete()
