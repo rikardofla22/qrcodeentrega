@@ -1,0 +1,165 @@
+import { supabase } from './supabaseClient';
+import type { DeliveryEvent, DeliveryStatus, DeliveryWithAddress } from '../types/delivery';
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/webp', 'image/png'];
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+
+/**
+ * Creates a new delivery record for an address and returns its generated qr_token.
+ */
+export async function createDeliveryForAddress(
+  addressId: string
+): Promise<{ id: string; qr_token: string }> {
+  const { data: authData } = await supabase.auth.getUser();
+  const customerId = authData.user?.id;
+  if (!customerId) {
+    throw new Error('Usuário não autenticado.');
+  }
+
+  const customerName =
+    (typeof authData.user?.user_metadata?.full_name === 'string' &&
+      authData.user.user_metadata.full_name.trim()) ||
+    authData.user?.email ||
+    'Cliente';
+
+  const customerWhatsapp = authData.user?.phone || '00000000000';
+
+  const { data, error } = await supabase
+    .from('deliveries')
+    .insert({
+      customer_id: customerId,
+      customer_name: customerName,
+      customer_whatsapp: customerWhatsapp,
+      address_id: addressId,
+    })
+    .select('id, qr_token')
+    .single();
+
+  if (error || !data) {
+    throw new Error(`Erro ao gerar entrega: ${error?.message ?? 'desconhecido'}`);
+  }
+
+  return data;
+}
+
+/**
+ * Fetches a delivery and its formatted address instructions by public qr_token.
+ */
+export async function getDeliveryByQrToken(
+  qrToken: string
+): Promise<DeliveryWithAddress> {
+  const { data, error } = await supabase
+    .from('deliveries')
+    .select(
+      `
+      id,
+      qr_token,
+      current_status,
+      created_at,
+      user_addresses (
+        formatted_instructions,
+        street,
+        main_number,
+        neighborhood,
+        city
+      )
+    `
+    )
+    .eq('qr_token', qrToken)
+    .single();
+
+  if (error || !data) {
+    throw new Error('Entrega não encontrada ou QR Code inválido.');
+  }
+
+  return data as unknown as DeliveryWithAddress;
+}
+
+/**
+ * Fetches timeline events for a delivery ordered from newest to oldest.
+ */
+export async function getDeliveryEvents(
+  deliveryId: string
+): Promise<DeliveryEvent[]> {
+  const { data, error } = await supabase
+    .from('delivery_events')
+    .select('id, delivery_id, status, observation, photo_url, created_at')
+    .eq('delivery_id', deliveryId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(`Erro ao carregar histórico: ${error.message}`);
+  }
+
+  return (data ?? []) as DeliveryEvent[];
+}
+
+/**
+ * Uploads a compressed delivery proof photo to Supabase Storage.
+ */
+export async function uploadDeliveryPhoto(
+  deliveryId: string,
+  file: Blob,
+  mimeType = 'image/jpeg'
+): Promise<string> {
+  if (!ALLOWED_IMAGE_TYPES.includes(mimeType)) {
+    throw new Error('Formato de imagem inválido. Use JPEG, PNG ou WebP.');
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('A foto excede o limite de 5 MB.');
+  }
+
+  const ext = mimeType === 'image/webp' ? 'webp' : mimeType === 'image/png' ? 'png' : 'jpg';
+  const uniqueName = `${deliveryId}/${crypto.randomUUID()}.${ext}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from('delivery-photos')
+    .upload(uniqueName, file, {
+      contentType: mimeType,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new Error(`Erro ao enviar foto: ${uploadError.message}`);
+  }
+
+  const { data } = supabase.storage.from('delivery-photos').getPublicUrl(uniqueName);
+  return data.publicUrl;
+}
+
+/**
+ * Records a delivery event and triggers push/WhatsApp notification (non-blocking on notification failure).
+ */
+export async function submitDeliveryEvent(params: {
+  deliveryId: string;
+  status: DeliveryStatus;
+  observation?: string;
+  photoUrl?: string;
+}): Promise<void> {
+  const { deliveryId, status, observation, photoUrl } = params;
+
+  const { error: insertError } = await supabase.from('delivery_events').insert({
+    delivery_id: deliveryId,
+    status,
+    observation: observation?.trim() || null,
+    photo_url: photoUrl || null,
+  });
+
+  if (insertError) {
+    throw new Error(`Erro ao registrar entrega: ${insertError.message}`);
+  }
+
+  // Trigger notification Edge Function without breaking the delivery save if it fails
+  try {
+    await supabase.functions.invoke('notify-delivery-update', {
+      body: {
+        delivery_id: deliveryId,
+        status,
+        observation: observation?.trim() || undefined,
+        photo_url: photoUrl || undefined,
+      },
+    });
+  } catch (err) {
+    console.warn('Notification trigger failed (delivery event was saved):', err);
+  }
+}

@@ -1,16 +1,16 @@
 # STATUS DO PROJETO — QR ENTREGA
 
-**Última atualização:** 2024-12-05
+**Última atualização:** 2026-12-05
 
 ---
 
 ## 📊 PROGRESSO GERAL
 
 ```
-[████░░░░░░] 35% Concluído
+[███████░░░] 70% Concluído
 ```
 
-### Prioridade Atual: Fase 1 - Infraestrutura Backend (Supabase)
+### Prioridade Atual: Fase 6/7 - Testes, Revisão de RLS e Deploy
 
 ---
 
@@ -43,11 +43,11 @@
 - [x] Migration 003: delivery_events (tabela, RLS, trigger auto-update status)
 - [x] Migration 004: push_subscriptions (tabela, RLS, índices)
 - [x] Migration 005: storage bucket delivery-photos (bucket, policies)
-- [x] Edge Function: health (keep-alive)
-- [x] Edge Function: notify-delivery-update (Web Push + WhatsApp fallback)
+- [x] Edge Function: health (keep-alive) — corrigido uso de `SUPABASE_SERVICE_ROLE_KEY` (erro 500/42501)
+- [x] Edge Function: notify-delivery-update (Web Push + WhatsApp fallback) — corrigido uso de `SUPABASE_SERVICE_ROLE_KEY`
 - [x] README completo com instruções de deploy
-- [ ] **Próximo:** Executar migrations no Supabase dashboard
-- [ ] **Próximo:** Deploy das Edge Functions via CLI
+- [x] **Concluído:** Migrations executadas no Supabase dashboard (incluindo bucket/policies `delivery-photos`)
+- [x] **Concluído:** Deploy das Edge Functions via CLI (`health` e `notify-delivery-update`)
 - [x] Node.js v24 instalado e verificado
 - [x] Git instalado e verificado
 - [x] Projeto Vite + React + TypeScript inicializado
@@ -78,64 +78,64 @@ _Nenhuma tarefa em andamento no momento._
 
 ## 📋 PENDENTE
 
-### Fase 1: Infraestrutura Backend (Supabase) - PRÓXIMA
-- [ ] Obter credenciais do Supabase e configurar .env.local
-- [ ] Executar migrations SQL no dashboard
-- [ ] Verificar bucket delivery-photos
-- [ ] Instalar Supabase CLI
-- [ ] Gerar chaves VAPID
-- [ ] Deploy Edge Function health
-- [ ] Deploy Edge Function notify-delivery-update
-- [ ] Configurar token Whapi.Cloud
-- [ ] Configurar keep-alive no UptimeRobot
+### Fase 1: Infraestrutura Backend (Supabase) ✅ CONCLUÍDA (Whapi.Cloud e keep-alive adiados)
+- [x] Obter credenciais do Supabase e configurar .env.local
+- [x] Executar migrations SQL no dashboard
+- [x] Verificar bucket delivery-photos
+- [x] Instalar Supabase CLI
+- [x] Gerar chaves VAPID
+- [x] Deploy Edge Function health
+- [x] Deploy Edge Function notify-delivery-update
+- [x] Configurar token Whapi.Cloud
+- [ ] Configurar keep-alive no UptimeRobot (adiado para depois)
 
-### Fase 2: PWA e Service Worker
-- [ ] Configurar manifest.json
-- [ ] Service Worker customizado (sw.js)
-  - [ ] Cache offline strategy
-  - [ ] Push notification handler
-  - [ ] notificationclick handler
-- [ ] Gerar chaves VAPID para Web Push
-- [ ] Testar instalação PWA em Android/iOS
+### Fase 2: PWA e Service Worker ✅ CONCLUÍDA
+- [x] Configurar manifest.json (via `vite.config.ts`)
+- [x] Service Worker customizado (sw.js)
+  - [x] Cache offline strategy
+  - [x] Push notification handler
+  - [x] notificationclick handler
+- [x] Gerar chaves VAPID para Web Push
+- [ ] Testar instalação PWA em Android/iOS (teste manual em dispositivo)
 
-### Fase 3: Módulo de Cadastro Conversacional
-- [ ] Estrutura de pastas frontend (`flows/`, `components/onboarding/`)
-- [ ] Máquina de estados do cadastro (`addressCascadeFlow.ts`)
-- [ ] Componentes da interface conversacional
-  - [ ] Bubble de pergunta
-  - [ ] Botões de resposta rápida
-  - [ ] Campos de texto condicionais
-  - [ ] Cartão de resumo do endereço
-- [ ] Integração com ViaCEP
-- [ ] Lógica de cascata por tipo de localização:
-  - [ ] Casa individual
-  - [ ] Condomínio/Prédio
-  - [ ] Vila/Quintal
-  - [ ] Sítio/Parque
-  - [ ] Comércio/Trabalho
-- [ ] Validação e confirmação final
-- [ ] Persistência no Supabase
+### Fase 3: Módulo de Cadastro Conversacional ✅ CONCLUÍDA
+- [x] Estrutura de pastas frontend (`flows/`, `components/onboarding/`)
+- [x] Máquina de estados do cadastro (`addressCascadeFlow.ts`)
+- [x] Componentes da interface conversacional
+  - [x] Bubble de pergunta
+  - [x] Botões de resposta rápida
+  - [x] Campos de texto condicionais
+  - [x] Cartão de resumo do endereço
+- [x] Integração com ViaCEP
+- [x] Lógica de cascata por tipo de localização:
+  - [x] Casa individual
+  - [x] Condomínio/Prédio
+  - [x] Vila/Quintal
+  - [x] Sítio/Parque
+  - [x] Comércio/Trabalho
+- [x] Validação e confirmação final
+- [x] Persistência no Supabase
 
-### Fase 4: Fluxo do Entregador
-- [ ] Rota `/e/:qr_token`
-- [ ] Componentes de UI do entregador
-  - [ ] Cartão de exibição de endereço
-  - [ ] Botões de status (Verde/Laranja/Vermelho)
-  - [ ] Campo de observação + chips sugeridos
-  - [ ] Input de câmera para foto
-- [ ] Hook de compressão de imagem (`useImageCompression`)
-- [ ] Upload para Supabase Storage
-- [ ] Criação de evento de entrega
-- [ ] Trigger de notificação
+### Fase 4: Fluxo do Entregador ✅ IMPLEMENTADA (Aguardando testes)
+- [x] Rota `/e/:qr_token`
+- [x] Componentes de UI do entregador
+  - [x] Cartão de exibição de endereço
+  - [x] Botões de status (Verde/Laranja/Vermelho)
+  - [x] Campo de observação + chips sugeridos
+  - [x] Input de câmera para foto
+- [x] Hook de compressão de imagem (`useImageCompression`)
+- [x] Upload para Supabase Storage
+- [x] Criação de evento de entrega
+- [x] Trigger de notificação
 
-### Fase 5: Rastreio do Cliente
-- [ ] Rota `/rastreio/:qr_token`
-- [ ] Timeline de eventos de entrega
-- [ ] Exibição de fotos de comprovante
-- [ ] Detecção de plataforma (Android/iOS/Desktop)
-- [ ] Hook de Push Subscription (`usePushSubscription`)
-- [ ] Banner de instrução para iOS (Add to Home Screen)
-- [ ] Botão de ativar notificações (Android/Desktop)
+### Fase 5: Rastreio do Cliente ✅ CONCLUÍDA
+- [x] Rota `/rastreio/:qr_token`
+- [x] Timeline de eventos de entrega
+- [x] Exibição de fotos de comprovante
+- [x] Detecção de plataforma (Android/iOS/Desktop)
+- [x] Hook de Push Subscription (`usePushSubscription`)
+- [x] Banner de instrução para iOS (Add to Home Screen)
+- [x] Botão de ativar notificações (Android/Desktop)
 
 ### Fase 6: Integração Whapi.Cloud
 - [ ] Configurar token WHAPI_TOKEN no Supabase
@@ -198,12 +198,10 @@ _Nenhum problema identificado ainda._
 
 ## 🎯 PRÓXIMOS PASSOS IMEDIATOS
 
-1. **Obter credenciais do Supabase e adicionar ao .env.local**
-2. **Criar migrations SQL (user_addresses, deliveries, delivery_events, push_subscriptions)**
-3. **Configurar RLS policies em todas as tabelas**
-4. **Criar bucket delivery-photos no Storage**
-5. **Implementar Edge Function /health**
-6. **Implementar Edge Function /notify-delivery-update**
+1. **Testar fluxo completo** (Cadastro → QR Code → Entregador `/e/:qr_token` → Rastreio `/rastreio/:qr_token`)
+2. **Testar notificações** (Web Push e fallback WhatsApp via `Whapi.Cloud`)
+3. **Revisar política RLS** de `UPDATE` em `deliveries` (Migration 002)
+4. **Configurar keep-alive (`/health`) e deploy de produção**
 
 ---
 

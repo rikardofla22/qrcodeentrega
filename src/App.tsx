@@ -1,29 +1,61 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import type { User } from '@supabase/supabase-js';
+import { getCurrentUser, onAuthStateChange } from './services/authService';
+import { AuthPage } from './routes/AuthPage';
+import { OnboardingPage } from './routes/OnboardingPage';
+import { DeliveryDriverPage } from './routes/DeliveryDriverPage';
+import { CustomerTrackingPage } from './routes/CustomerTrackingPage';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [user, setUser] = useState<User | null>(null);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    getCurrentUser()
+      .then((currentUser) => {
+        if (active) setUser(currentUser);
+      })
+      .finally(() => {
+        if (active) setIsCheckingAuth(false);
+      });
+
+    const unsubscribe = onAuthStateChange((nextUser) => {
+      setUser(nextUser);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  if (isCheckingAuth) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-500 text-sm">
+        Carregando...
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold text-blue-800 mb-4">
-          🚚 QR Entrega
-        </h1>
-        <p className="text-slate-600 mb-8">
-          Rastreio e Comprovante de Entrega em Tempo Real
-        </p>
-        <button
-          onClick={() => setCount((count) => count + 1)}
-          className="px-6 py-3 bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition"
-        >
-          Contador: {count}
-        </button>
-        <p className="mt-8 text-sm text-slate-500">
-          Fase 0: Setup Inicial - Em Progresso
-        </p>
-      </div>
-    </div>
-  )
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={user ? <OnboardingPage /> : <AuthPage />}
+        />
+        <Route
+          path="/cadastro"
+          element={user ? <OnboardingPage /> : <AuthPage />}
+        />
+        <Route path="/e/:qr_token" element={<DeliveryDriverPage />} />
+        <Route path="/rastreio/:qr_token" element={<CustomerTrackingPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;

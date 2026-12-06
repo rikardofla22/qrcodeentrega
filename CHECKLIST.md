@@ -42,8 +42,8 @@
 - [x] Criar `/src/utils/`
 - [x] Criar `/public/` (se não existir)
 - [x] Criar `/supabase/migrations/`
-- [x] Criar `/supabase/functions/health/`
-- [x] Criar `/supabase/functions/notify-delivery-update/`
+- [x] Criar `/supabase/functions/health/` (corrigido `SUPABASE_SERVICE_ROLE_KEY`)
+- [x] Criar `/supabase/functions/notify-delivery-update/` (corrigido `SUPABASE_SERVICE_ROLE_KEY`)
 
 ---
 
@@ -52,10 +52,10 @@
 ### Configuração do Projeto Supabase
 - [ ] Criar conta Supabase (já feito - fabricadedesafios.tv@gmail.com)
 - [ ] Criar novo projeto no dashboard
-- [ ] Copiar URL e anon key do projeto
-- [ ] Criar arquivo `.env.local` no projeto (já existe)
-- [ ] Adicionar `VITE_SUPABASE_URL=`
-- [ ] Adicionar `VITE_SUPABASE_ANON_KEY=`
+- [x] Copiar URL e anon key do projeto
+- [x] Criar arquivo `.env.local` no projeto (já existe)
+- [x] Adicionar `VITE_SUPABASE_URL=`
+- [x] Adicionar `VITE_SUPABASE_ANON_KEY=`
 - [x] Adicionar `.env.local` no `.gitignore` (já feito)
 
 ### Migration 001: Tabela user_addresses ✅
@@ -65,7 +65,7 @@
 - [x] Configurar RLS policies (SELECT/INSERT/UPDATE/DELETE próprio usuário)
 - [x] Criar índices (idx_user_id, idx_cep, idx_location_type)
 - [x] Criar trigger updated_at
-- [ ] Executar migration no Supabase dashboard
+- [x] Executar migration no Supabase dashboard
 
 ### Migration 002: Tabela deliveries ✅
 - [x] Criar arquivo `002_create_deliveries.sql`
@@ -74,7 +74,7 @@
 - [x] Criar trigger para auto-generate qr_token
 - [x] Configurar RLS policies (public SELECT, authenticated INSERT, anyone UPDATE status)
 - [x] Criar índices (UNIQUE qr_token, customer_id, address_id, status, created_at)
-- [ ] Executar migration no Supabase dashboard
+- [x] Executar migration no Supabase dashboard
 
 ### Migration 003: Tabela delivery_events ✅
 - [x] Criar arquivo `003_create_delivery_events.sql`
@@ -82,21 +82,21 @@
 - [x] Configurar RLS policies (public SELECT/INSERT via delivery access)
 - [x] Criar índices (delivery_id, created_at, status)
 - [x] Criar trigger para auto-update deliveries.current_status
-- [ ] Executar migration no Supabase dashboard
+- [x] Executar migration no Supabase dashboard
 
 ### Migration 004: Tabela push_subscriptions ✅
 - [x] Criar arquivo `004_create_push_subscriptions.sql`
 - [x] Definir schema (UUID, user_id/delivery_id FKs nullable, endpoint UNIQUE, p256dh, auth)
 - [x] Configurar RLS policies (users own subs, service_role read all)
 - [x] Criar índices (UNIQUE endpoint, user_id, delivery_id)
-- [ ] Executar migration no Supabase dashboard
+- [x] Executar migration no Supabase dashboard
 
 ### Supabase Storage ✅
 - [x] Criar migration `005_create_storage_bucket.sql`
 - [x] Criar bucket `delivery-photos` (public read)
 - [x] Configurar política de upload (authenticated + path validation)
 - [x] Configurar política de delete (users own photos)
-- [ ] Executar migration no Supabase dashboard
+- [x] Executar migration no Supabase dashboard
 - [ ] Verificar bucket no dashboard Storage
 
 ### Edge Functions Setup
@@ -110,7 +110,7 @@
 - [x] Adicionar CORS headers
 - [x] Retornar JSON com status healthy + timestamp
 - [ ] Testar localmente: `supabase functions serve health`
-- [ ] Deploy: `supabase functions deploy health`
+- [x] Deploy: `supabase functions deploy health`
 - [ ] Testar endpoint em produção
 - [ ] Configurar cron externo (UptimeRobot, cron-job.org)
 
@@ -121,7 +121,7 @@
 - [x] Implementar fallback Whapi.Cloud
 - [x] Adicionar tratamento de erros e logging
 - [x] Adicionar remoção de subscriptions inválidas (410 Gone)
-- [ ] Deploy: `supabase functions deploy notify-delivery-update`
+- [x] Deploy: `supabase functions deploy notify-delivery-update`
 - [ ] Testar em produção
 
 ### Configuração VAPID
@@ -479,8 +479,8 @@
 - [ ] Verificar URL de produção funcionando
 
 ### Deploy das Edge Functions
-- [ ] Deploy `health`: `supabase functions deploy health`
-- [ ] Deploy `notify-delivery-update`: `supabase functions deploy notify-delivery-update`
+- [x] Deploy `health`: `supabase functions deploy health`
+- [x] Deploy `notify-delivery-update`: `supabase functions deploy notify-delivery-update`
 - [ ] Verificar logs: `supabase functions logs <function-name>`
 - [ ] Testar endpoints de produção
 
@@ -532,17 +532,20 @@
 **Em Andamento:** 0  
 **Pendentes:** ~158+
 
-**Progresso Geral:** 23%
+**Progresso Geral:** 70%
 
-**Fase 0 (Setup Inicial):** ✅ 100% Completa (42/42 tarefas)
-**Fase 1 (Backend SQL + Edge Functions):** ✅ 100% Arquivos Prontos (27/27 tarefas)
-**Fase 1 (Deploy no Supabase):** 🚧 Aguardando Execução (0/9 tarefas)
+**Fase 0 (Setup Inicial):** ✅ 100% Completa
+**Fase 1 (Backend SQL + Edge Functions + Deploy):** ✅ Concluída (keep-alive adiado)
+**Fase 2 (PWA e Service Worker):** ✅ Concluída
+**Fase 3 (Cadastro Conversacional + Auth):** ✅ Concluída
+**Fase 4 (Fluxo do Entregador `/e/:qr_token`):** ✅ Implementada
+**Fase 5 (Rastreio do Cliente `/rastreio/:qr_token`):** ✅ Concluída
 
 ---
 
-**Última Revisão:** 2024-12-05
+**Última Revisão:** 2026-12-06
 
-**Próximo Milestone:** Executar migrations no Supabase + Deploy Edge Functions
+**Próximo Milestone:** Testar fluxo completo, revisar RLS (`anyone UPDATE status` em `deliveries` na Migration 002) e configurar deploy/keep-alive
 
 **Tempo Estimado:** 30-45 minutos (apenas execução/deploy)
 

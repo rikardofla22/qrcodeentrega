@@ -17,21 +17,20 @@ serve(async (req) => {
   }
 
   try {
-    // Read the new publishable key (replaces deprecated anon key)
-    const publishableKeys = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}')
-    const publishableKey = publishableKeys['default']
+    // Read the built-in service role key to bypass RLS
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 
-    if (!publishableKey) {
-      throw new Error('SUPABASE_PUBLISHABLE_KEYS not configured')
+    if (!serviceRoleKey) {
+      throw new Error('SUPABASE_SERVICE_ROLE_KEY not configured')
     }
 
-    // Simple query to keep database active
-    const supabaseClient = createClient(
+    // Simple query to keep database active (using service role key to bypass RLS)
+    const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      publishableKey
+      serviceRoleKey
     )
 
-    const { data, error } = await supabaseClient
+    const { data, error } = await supabaseAdmin
       .from('deliveries')
       .select('id')
       .limit(1)
