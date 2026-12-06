@@ -68,6 +68,7 @@ export interface AddressDetails {
   recipientSector?: string;
   // Shared
   recipientName?: string;
+  whatsapp?: string;
   deliveryPreference?: string;
   referencePoint?: string;
 }

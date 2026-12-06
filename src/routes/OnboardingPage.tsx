@@ -322,6 +322,25 @@ export function OnboardingPage() {
               />
             </div>
 
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
+                WhatsApp para notificações (com DDD)
+              </label>
+              <input
+                type="tel"
+                inputMode="numeric"
+                value={state.details.whatsapp ?? ''}
+                onChange={(e) =>
+                  setState((prev) => ({
+                    ...prev,
+                    details: { ...prev.details, whatsapp: e.target.value },
+                  }))
+                }
+                placeholder="Ex.: 21999998888"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"
+              />
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-slate-700 mb-1">

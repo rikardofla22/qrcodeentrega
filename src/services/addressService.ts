@@ -107,3 +107,17 @@ export async function getUserAddresses(): Promise<SavedAddressItem[]> {
 
   return (data ?? []) as SavedAddressItem[];
 }
+
+/**
+ * Deletes a saved address belonging to the currently authenticated user.
+ */
+export async function deleteUserAddress(addressId: string): Promise<void> {
+  const { error } = await supabase
+    .from('user_addresses')
+    .delete()
+    .eq('id', addressId);
+
+  if (error) {
+    throw new Error(`Erro ao excluir endereço: ${error.message}`);
+  }
+}

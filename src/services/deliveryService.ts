@@ -22,7 +22,18 @@ export async function createDeliveryForAddress(
     authData.user?.email ||
     'Cliente';
 
-  const customerWhatsapp = authData.user?.phone || '00000000000';
+  const { data: addressData } = await supabase
+    .from('user_addresses')
+    .select('details')
+    .eq('id', addressId)
+    .single();
+
+  const detailsObj = (addressData?.details ?? {}) as Record<string, unknown>;
+  const rawWhatsapp =
+    typeof detailsObj.whatsapp === 'string'
+      ? detailsObj.whatsapp.replace(/\D/g, '')
+      : '';
+  const customerWhatsapp = rawWhatsapp || authData.user?.phone || '00000000000';
 
   const { data, error } = await supabase
     .from('deliveries')

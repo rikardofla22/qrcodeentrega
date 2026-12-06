@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { signOut } from '../services/authService';
 import {
+  deleteUserAddress,
   getUserAddresses,
   type SavedAddressItem,
 } from '../services/addressService';
@@ -59,6 +60,19 @@ export function DashboardPage() {
       );
     } finally {
       setIsCreatingId(null);
+    }
+  };
+
+  const handleDeleteAddress = async (addressId: string) => {
+    if (!window.confirm('Deseja realmente excluir este endereço?')) return;
+    setErrorMessage(null);
+    try {
+      await deleteUserAddress(addressId);
+      await loadData();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Erro ao excluir endereço.'
+      );
     }
   };
 
@@ -136,14 +150,23 @@ export function DashboardPage() {
                     </span>{' '}
                     — {addr.neighborhood}, {addr.city}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleGenerateQr(addr.id)}
-                    disabled={isCreatingId === addr.id}
-                    className="px-3.5 py-2 rounded-xl bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800 disabled:opacity-60 cursor-pointer shrink-0"
-                  >
-                    {isCreatingId === addr.id ? 'Gerando...' : 'Gerar QR Code'}
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleGenerateQr(addr.id)}
+                      disabled={isCreatingId === addr.id}
+                      className="px-3.5 py-2 rounded-xl bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800 disabled:opacity-60 cursor-pointer"
+                    >
+                      {isCreatingId === addr.id ? 'Gerando...' : 'Gerar QR Code'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAddress(addr.id)}
+                      className="px-3 py-2 rounded-xl border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50 cursor-pointer"
+                    >
+                      Excluir
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
