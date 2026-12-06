@@ -68,7 +68,10 @@ export async function getDeliveryByQrToken(
     .eq('qr_token', qrToken)
     .single();
 
-  if (error || !data) {
+  if (error) {
+    throw new Error(`Erro ao carregar entrega: ${error.message}`);
+  }
+  if (!data) {
     throw new Error('Entrega não encontrada ou QR Code inválido.');
   }
 
