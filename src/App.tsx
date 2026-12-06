@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import { getCurrentUser, onAuthStateChange } from './services/authService';
 import { AuthPage } from './routes/AuthPage';
+import { DashboardPage } from './routes/DashboardPage';
 import { OnboardingPage } from './routes/OnboardingPage';
 import { DeliveryDriverPage } from './routes/DeliveryDriverPage';
 import { CustomerTrackingPage } from './routes/CustomerTrackingPage';
@@ -44,7 +45,7 @@ function App() {
       <Routes>
         <Route
           path="/"
-          element={user ? <OnboardingPage /> : <AuthPage />}
+          element={user ? <DashboardPage /> : <AuthPage />}
         />
         <Route
           path="/cadastro"

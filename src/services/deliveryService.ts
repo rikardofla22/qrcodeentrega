@@ -97,6 +97,53 @@ export async function getDeliveryEvents(
   return (data ?? []) as DeliveryEvent[];
 }
 
+export interface CustomerDeliveryItem {
+  id: string;
+  qr_token: string;
+  current_status: DeliveryStatus;
+  created_at: string;
+  user_addresses: {
+    street: string;
+    main_number: string;
+    neighborhood: string;
+    city: string;
+  } | null;
+}
+
+/**
+ * Lists deliveries belonging to the currently authenticated customer.
+ */
+export async function getCustomerDeliveries(): Promise<CustomerDeliveryItem[]> {
+  const { data: authData } = await supabase.auth.getUser();
+  const userId = authData.user?.id;
+  if (!userId) return [];
+
+  const { data, error } = await supabase
+    .from('deliveries')
+    .select(
+      `
+      id,
+      qr_token,
+      current_status,
+      created_at,
+      user_addresses (
+        street,
+        main_number,
+        neighborhood,
+        city
+      )
+    `
+    )
+    .eq('customer_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(`Erro ao carregar entregas: ${error.message}`);
+  }
+
+  return (data ?? []) as unknown as CustomerDeliveryItem[];
+}
+
 /**
  * Uploads a compressed delivery proof photo to Supabase Storage.
  */
