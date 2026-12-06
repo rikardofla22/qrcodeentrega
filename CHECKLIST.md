@@ -514,6 +514,12 @@
 ### Checklist de Produção
 - [ ] Todas as features principais funcionando
 - [ ] RLS testado e validado
+- [ ] **Blindagem de Segurança (5 etapas):**
+  - [ ] Restringir policy `UPDATE` em `deliveries` (Migration 002)
+  - [ ] Auditar ausência de `service_role` no front-end
+  - [ ] Proteger tabela/colunas de nível de acesso contra `UPDATE` do cliente
+  - [ ] Avaliar bucket `delivery-photos` privado com Signed URLs
+  - [ ] Validar assinatura digital em webhooks de pagamento futuros
 - [ ] SSL habilitado
 - [ ] Backups configurados (Supabase automático)
 - [ ] Domínio configurado (se aplicável)
