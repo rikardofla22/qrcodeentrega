@@ -187,69 +187,90 @@
 
 ---
 
-## 🗣️ FASE 3: MÓDULO DE CADASTRO CONVERSACIONAL
+## 🗣️ FASE 3: MÓDULO DE CADASTRO DE LOCAIS E MORADORES ✅ REFATORADO
+
+### Arquitetura Location-First (1 QR por Local Físico)
+- [x] Migration: user_id nullable + whatsapp field
+- [x] Página CreateLocationPage (/criar-local)
+  - [x] Formulário de criação de local físico
+  - [x] Geração automática de QR Code do location
+  - [x] Link de cadastro compartilhável (/cadastro?local=<token>)
+  - [x] Exibição de QR Code e links após criação
+- [x] OnboardingPage ajustada
+  - [x] Rota /cadastro agora é pública (sem auth obrigatória)
+  - [x] Suporte a ?local=<token> para vinculo automático
+  - [x] WhatsApp obrigatório para cadastro sem login
+  - [x] user_id opcional (NULL para moradores não autenticados)
+- [x] addressService atualizado
+  - [x] saveUserAddress permite user_id NULL
+  - [x] Validação: location_id + whatsapp obrigatórios se não autenticado
+  - [x] Campo whatsapp salvo na tabela
+- [x] RLS Policies atualizadas
+  - [x] Permitir INSERT sem auth quando location_id válido
+  - [x] Permitir SELECT de addresses vinculados a locations
+- [x] App.tsx atualizado
+  - [x] Rota /criar-local adicionada
+  - [x] Rota /cadastro agora pública
 
 ### Types (src/types/address.ts)
-- [ ] Interface `LocationType`
-- [ ] Interface `AddressDetails`
-- [ ] Interface `AddressCascadeState`
-- [ ] Interface `ConversationStep`
-- [ ] Type guards se necessário
+- [x] Interface `LocationType`
+- [x] Interface `AddressDetails` (incluindo whatsapp)
+- [x] Interface `UserAddressPayload` (com whatsapp opcional)
+- [x] Interface `LocationRecord`
+- [x] Interface `LocationResident`
 
 ### Flow State Machine (src/flows/addressCascadeFlow.ts)
-- [ ] Definir enum de passos da conversa
-- [ ] Função `getNextStep(currentStep, answer)`
-- [ ] Função `buildFormattedInstructions(details)`
-- [ ] Função `validateStep(step, answer)`
-- [ ] Lógica de ramificação por `location_type`:
-  - [ ] Casa individual
-  - [ ] Condomínio/Prédio
-  - [ ] Vila/Quintal
-  - [ ] Sítio/Parque
-  - [ ] Comércio/Trabalho
+- [x] Definir enum de passos da conversa
+- [x] Função `getNextStep(currentStep, answer)`
+- [x] Função `buildFormattedInstructions(details)`
+- [x] Função `validateStep(step, answer)`
+- [x] Lógica de ramificação por `location_type`:
+  - [x] Casa individual
+  - [x] Condomínio/Prédio
+  - [x] Vila/Quintal
+  - [x] Sítio/Parque
+  - [x] Comércio/Trabalho
 
 ### Componentes UI Base (src/components/ui/)
-- [ ] `Button.tsx` - Botão estilizado
-- [ ] `Card.tsx` - Cartão de conteúdo
-- [ ] `Input.tsx` - Campo de texto estilizado
-- [ ] `Badge.tsx` - Badge de status
-- [ ] `Spinner.tsx` - Loading spinner
+- [x] `Button.tsx` - Botão estilizado
+- [x] `Card.tsx` - Cartão de conteúdo
+- [x] `Input.tsx` - Campo de texto estilizado
+- [x] `Badge.tsx` - Badge de status
+- [x] `Spinner.tsx` - Loading spinner
 
 ### Componentes Onboarding (src/components/onboarding/)
-- [ ] `ChatBubble.tsx` - Balão de pergunta do sistema
-- [ ] `QuickReplyButtons.tsx` - Botões de resposta rápida
-- [ ] `TextInputStep.tsx` - Campo de texto conversacional
-- [ ] `AddressSummaryCard.tsx` - Cartão de resumo do endereço
-- [ ] `ViaCepLookup.tsx` - Busca de CEP com ViaCEP
+- [x] `ChatBubble.tsx` - Balão de pergunta do sistema
+- [x] `QuickReplyButtons.tsx` - Botões de resposta rápida
+- [x] `TextInputStep.tsx` - Campo de texto conversacional
+- [x] `AddressSummaryCard.tsx` - Cartão de resumo do endereço
+- [x] `ViaCepLookup.tsx` - Busca de CEP com ViaCEP
 
 ### Hook de CEP (src/hooks/useViaCep.ts)
-- [ ] Hook customizado para buscar CEP
-- [ ] Loading state
-- [ ] Error handling
-- [ ] Retornar dados formatados
-
-### Página Principal de Cadastro (src/routes/OnboardingPage.tsx)
-- [ ] State management (useState ou useReducer)
-- [ ] Renderização condicional por passo
-- [ ] Integração com flow machine
-- [ ] Scroll automático para nova pergunta
-- [ ] Animações de entrada/saída
-- [ ] Botão de confirmação final
-- [ ] Persistência no Supabase ao confirmar
+- [x] Hook customizado para buscar CEP
+- [x] Loading state
+- [x] Error handling
+- [x] Retornar dados formatados
 
 ### Service de Endereços (src/services/addressService.ts)
-- [ ] `createAddress(addressData)` - Salvar no Supabase
-- [ ] `getAddressesByUser(userId)` - Listar endereços
-- [ ] `updateAddress(id, data)` - Atualizar
-- [ ] `deleteAddress(id)` - Remover
-- [ ] Error handling e tipos
+- [x] `createLocation(locationData)` - Criar local físico
+- [x] `getLocationByQrToken(qr_token)` - Buscar local por QR
+- [x] `getLocationResidents(locationId)` - Listar moradores
+- [x] `saveUserAddress(addressData)` - Salvar endereço (com ou sem user_id)
+- [x] `getAddressesByUser(userId)` - Listar endereços
+- [x] `updateAddress(id, data)` - Atualizar
+- [x] `deleteAddress(id)` - Remover
+- [x] Error handling e tipos
 
 ### Testes do Fluxo
-- [ ] Testar cada ramificação de tipo de local
+- [ ] Testar criação de local em /criar-local
+- [ ] Testar cadastro de primeiro morador (cria location)
+- [ ] Testar cadastro de morador via link ?local=<token>
+- [ ] Testar cadastro sem autenticação (apenas WhatsApp)
 - [ ] Validar campos obrigatórios
 - [ ] Testar busca de CEP
 - [ ] Validar formatação do resumo
 - [ ] Testar persistência no banco
+- [ ] Validar RLS policies (unauthenticated insert)
 
 ---
 
@@ -584,26 +605,26 @@
 
 **Total de Tarefas:** ~200+
 
-**Concluídas:** 42
+**Concluídas:** 55
 **Em Andamento:** 0  
-**Pendentes:** ~158+
+**Pendentes:** ~145+
 
-**Progresso Geral:** 70%
+**Progresso Geral:** 75%
 
 **Fase 0 (Setup Inicial):** ✅ 100% Completa
 **Fase 1 (Backend SQL + Edge Functions + Deploy):** ✅ Concluída (keep-alive adiado)
 **Fase 2 (PWA e Service Worker):** ✅ Concluída
-**Fase 3 (Cadastro Conversacional + Auth):** ✅ Concluída
+**Fase 3 (Arquitetura Location-First + Cadastro):** ✅ Refatorada e Implementada
 **Fase 4 (Fluxo do Entregador `/e/:qr_token`):** ✅ Implementada
 **Fase 5 (Rastreio do Cliente `/rastreio/:qr_token`):** ✅ Concluída
 
 ---
 
-**Última Revisão:** 2026-12-06
+**Última Revisão:** 2026-12-07
 
-**Próximo Milestone:** Testar fluxo completo, revisar RLS (`anyone UPDATE status` em `deliveries` na Migration 002) e configurar deploy/keep-alive
+**Próximo Milestone:** Executar migration 20261207220000 no Supabase, testar fluxo completo location-first
 
-**Tempo Estimado:** 30-45 minutos (apenas execução/deploy)
+**Tempo Estimado:** 20-30 minutos (migration + testes)
 
 ---
 
