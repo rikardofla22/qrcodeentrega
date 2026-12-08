@@ -460,6 +460,56 @@
 
 ---
 
+## 🏗️ REFATORAÇÃO: 1 QR CODE POR LOCAL FÍSICO (2026-12-07)
+
+### Nova Migration: user_id Nullable + WhatsApp Obrigatório
+- [x] Migration 20261207220000_make_user_id_nullable_add_whatsapp.sql criada
+- [x] user_id alterado para nullable
+- [x] Campo whatsapp adicionado
+- [x] RLS policies atualizadas (INSERT anon com location_id + whatsapp)
+- [ ] Migration aplicada no Supabase dashboard
+
+### Nova Página: CreateLocationPage.tsx
+- [x] Componente criado em src/routes/CreateLocationPage.tsx
+- [x] Dropdown de tipo de local (reutiliza LOCATION_TYPE_OPTIONS)
+- [x] Busca CEP via ViaCEP
+- [x] Campos condicionais por tipo (condomínio, vila, casa, comércio)
+- [x] Criação de location via addressService.createLocation
+- [x] Exibição de QR Code do local após criação
+- [x] Link de cadastro /cadastro?local=<qr_token> com botão copiar
+- [x] Instruções para compartilhar com moradores
+
+### OnboardingPage.tsx Atualizado
+- [x] Removida exigência de autenticação prévia
+- [x] Campo WhatsApp marcado como obrigatório (*)
+- [x] Validação de WhatsApp no handleBaseAddressNext
+- [x] Suporte a ?local=<qr_token> mantido
+- [x] Criação automática de location quando não há ?local= (comportamento atual OK)
+- [x] handleConfirmSave atualizado para passar whatsapp no payload
+
+### App.tsx Atualizado
+- [x] Rota /criar-local adicionada (CreateLocationPage)
+- [x] Rota /cadastro tornada pública (sem auth check)
+- [x] Rota / redireciona para /criar-local quando não autenticado
+- [x] Import AuthPage removido (não usado)
+
+### addressService.ts Atualizado
+- [x] saveUserAddress aceita user_id nullable
+- [x] Validação: quando user_id é NULL, exige location_id e whatsapp
+- [x] Campo whatsapp adicionado no INSERT
+- [x] UserAddressPayload atualizado com whatsapp opcional
+
+### types/address.ts Atualizado
+- [x] UserAddressPayload.whatsapp adicionado
+- [x] AddressDetails.whatsapp já existia (OK)
+
+### Build e Verificação
+- [x] npm run build executado
+- [x] Build passou sem erros TypeScript
+- [x] Nenhum warning crítico
+
+---
+
 ## 🚀 FASE 8: DEPLOY E PRODUÇÃO
 
 ### Preparação do Build

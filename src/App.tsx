@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import { getCurrentUser, onAuthStateChange } from './services/authService';
-import { AuthPage } from './routes/AuthPage';
 import { DashboardPage } from './routes/DashboardPage';
 import { OnboardingPage } from './routes/OnboardingPage';
+import { CreateLocationPage } from './routes/CreateLocationPage';
 import { DeliveryDriverPage } from './routes/DeliveryDriverPage';
 import { CustomerTrackingPage } from './routes/CustomerTrackingPage';
 
@@ -45,12 +45,10 @@ function App() {
       <Routes>
         <Route
           path="/"
-          element={user ? <DashboardPage /> : <AuthPage />}
+          element={user ? <DashboardPage /> : <Navigate to="/criar-local" replace />}
         />
-        <Route
-          path="/cadastro"
-          element={user ? <OnboardingPage /> : <AuthPage />}
-        />
+        <Route path="/cadastro" element={<OnboardingPage />} />
+        <Route path="/criar-local" element={<CreateLocationPage />} />
         <Route path="/e/:qr_token" element={<DeliveryDriverPage />} />
         <Route path="/rastreio/:qr_token" element={<CustomerTrackingPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

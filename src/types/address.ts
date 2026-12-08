@@ -85,6 +85,7 @@ export interface UserAddressPayload {
   complement?: string;
   details: AddressDetails;
   formatted_instructions: string;
+  whatsapp?: string;
 }
 
 export interface LocationRecord {

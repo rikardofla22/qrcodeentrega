@@ -1,16 +1,56 @@
 # STATUS DO PROJETO — QR ENTREGA
 
-**Última atualização:** 2026-12-05
+**Última atualização:** 2026-12-07
 
 ---
 
 ## 📊 PROGRESSO GERAL
 
 ```
-[███████░░░] 70% Concluído
+[████████░░] 75% Concluído
 ```
 
-### Prioridade Atual: Fase 6/7 - Testes, Revisão de RLS e Deploy
+### Prioridade Atual: Fase 7/8 - Aplicar Migration + Testes e Deploy
+
+---
+
+## 2026-12-07: Refatoração Arquitetura de Cadastro
+
+**Implementado:**
+- Arquitetura corrigida: 1 QR Code por local físico (não por morador)
+- CreateLocationPage: criar locais (condomínio, vila, casa, comércio) com QR Code compartilhável
+- OnboardingPage: cadastro sem login obrigatório (nome + WhatsApp + unidade)
+- Migration 20261207220000: user_id nullable, whatsapp obrigatório para registros sem auth
+- RLS policies: permitir INSERT anon quando vinculado a location_id
+
+**Fluxo Novo:**
+1. Síndico/administrador cria location em /criar-local → gera QR Code
+2. Compartilha link /cadastro?local=<qr_token> com moradores
+3. Moradores cadastram-se sem login (apenas nome, WhatsApp, unidade)
+4. Entregador escaneia QR Code do local → vê lista de moradores
+5. Escolhe morador → registra entrega → notificação via WhatsApp
+
+**Arquivos Modificados:**
+- supabase/migrations/20261207220000_make_user_id_nullable_add_whatsapp.sql (NOVO)
+- src/routes/CreateLocationPage.tsx (NOVO)
+- src/routes/OnboardingPage.tsx (atualizado)
+- src/App.tsx (rotas ajustadas)
+- src/services/addressService.ts (suporte user_id NULL)
+- src/types/address.ts (whatsapp em payload)
+- CHECKLIST.md (nova seção)
+- STATUS.md (entrada atualizada)
+
+**Build:** ✅ Passou sem erros TypeScript
+
+**Próximos Passos:**
+1. Aplicar migration no Supabase dashboard
+2. Testar fluxo completo:
+   - Criar local em /criar-local
+   - Cadastrar morador via link /cadastro?local=<qr_token>
+   - Escanear /e/<qr_token> como entregador
+3. Validar RLS policies em produção
+
+**Status:** Implementado, aguardando aplicação da migration e testes
 
 ---
 
@@ -77,6 +117,23 @@ _Nenhuma tarefa em andamento no momento._
 ---
 
 ## 📋 PENDENTE
+
+### Refatoração: 1 QR Code por Local Físico (2026-12-07) ✅ IMPLEMENTADA
+- [x] Migration: user_id nullable + whatsapp obrigatório
+- [x] CreateLocationPage.tsx - formulário criar local físico
+- [x] OnboardingPage.tsx - cadastro sem login obrigatório
+- [x] App.tsx - rotas ajustadas (/cadastro pública, /criar-local)
+- [x] addressService.ts - suporte a user_id NULL
+- [x] types/address.ts - whatsapp em payload
+- [x] Build passa sem erros TypeScript
+- [ ] Migration aplicada no Supabase dashboard
+
+**Novo Fluxo:**
+1. Síndico/administrador acessa /criar-local → cria location → gera QR Code único
+2. Compartilha link /cadastro?local=<qr_token> com moradores
+3. Moradores cadastram-se sem login (nome + WhatsApp + unidade)
+4. Entregador escaneia QR Code do local → vê lista de moradores
+5. Escolhe morador → registra entrega → notificação via WhatsApp
 
 ### Fase 1: Infraestrutura Backend (Supabase) ✅ CONCLUÍDA (Whapi.Cloud e keep-alive adiados)
 - [x] Obter credenciais do Supabase e configurar .env.local

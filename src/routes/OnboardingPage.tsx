@@ -133,12 +133,13 @@ export function OnboardingPage() {
   const handleBaseAddressNext = () => {
     if (
       !state.details.recipientName?.trim() ||
+      !state.details.whatsapp?.trim() ||
       !state.street.trim() ||
       !state.number.trim() ||
       !state.city.trim() ||
       !state.state.trim()
     ) {
-      setErrorMessage('Preencha nome de quem recebe, rua, número, cidade e UF para continuar.');
+      setErrorMessage('Preencha nome de quem recebe, WhatsApp, rua, número, cidade e UF para continuar.');
       return;
     }
     setErrorMessage(null);
@@ -182,10 +183,11 @@ export function OnboardingPage() {
         locationQrToken = createdLocation.qr_token;
       }
 
-      // Save address linked to location
+      // Save address linked to location with whatsapp
       const { id } = await saveUserAddress({
         ...payload,
         location_id: locationId,
+        whatsapp: state.details.whatsapp,
       });
 
       // Show location QR token (not delivery token)
@@ -305,7 +307,7 @@ export function OnboardingPage() {
 
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
-                WhatsApp para notificações (com DDD)
+                WhatsApp para notificações (com DDD) *
               </label>
               <input
                 type="tel"

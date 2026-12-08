@@ -48,12 +48,18 @@ export async function fetchAddressByCep(cep: string): Promise<ViaCepResponse> {
 
 /**
  * Persists a user address in Supabase `user_addresses` table.
+ * Supports auth-less registration when location_id and whatsapp are provided.
  */
 export async function saveUserAddress(
   payload: UserAddressPayload
 ): Promise<{ id: string }> {
   const { data: authData } = await supabase.auth.getUser();
   const userId = authData.user?.id ?? null;
+
+  // Validate: when user_id is NULL, location_id and whatsapp must be present
+  if (!userId && (!payload.location_id || !payload.whatsapp)) {
+    throw new Error('Para cadastro sem login, informe location_id e whatsapp.');
+  }
 
   const detailsWithExtra = {
     ...payload.details,
@@ -74,6 +80,7 @@ export async function saveUserAddress(
       city: payload.city,
       details: detailsWithExtra,
       formatted_instructions: payload.formatted_instructions,
+      whatsapp: payload.whatsapp ?? null,
     })
     .select('id')
     .single();
