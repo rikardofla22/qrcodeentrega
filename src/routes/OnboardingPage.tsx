@@ -21,11 +21,8 @@ import {
   createLocation,
   fetchAddressByCep,
   getLocationByQrToken,
-  getUserAddresses,
   saveUserAddress,
-  type SavedAddressItem,
 } from '../services/addressService';
-import { createDeliveryForAddress } from '../services/deliveryService';
 import { QuestionBubble } from '../components/onboarding/QuestionBubble';
 import { QuickReplyButtons } from '../components/onboarding/QuickReplyButtons';
 import { ConditionalDetailsForm } from '../components/onboarding/ConditionalDetailsForm';
@@ -50,9 +47,7 @@ export function OnboardingPage() {
   const [state, setState] = useState<CascadeState>(INITIAL_CASCADE_STATE);
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [isCreatingDelivery, setIsCreatingDelivery] = useState(false);
   const [generatedQrToken, setGeneratedQrToken] = useState<string | null>(null);
-  const [savedAddresses, setSavedAddresses] = useState<SavedAddressItem[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -68,12 +63,6 @@ export function OnboardingPage() {
         }));
       }
     });
-
-    getUserAddresses()
-      .then(setSavedAddresses)
-      .catch(() => {
-        // Ignore initial list error
-      });
   }, []);
 
   useEffect(() => {
@@ -174,6 +163,7 @@ export function OnboardingPage() {
       let locationId = linkedLocation?.id;
       let locationQrToken = linkedLocation?.qr_token;
 
+      // Create location if not linked to existing one
       if (!locationId) {
         const locationName =
           state.details.condoName?.trim() ||
@@ -192,11 +182,13 @@ export function OnboardingPage() {
         locationQrToken = createdLocation.qr_token;
       }
 
+      // Save address linked to location
       const { id } = await saveUserAddress({
         ...payload,
         location_id: locationId,
       });
 
+      // Show location QR token (not delivery token)
       if (locationQrToken) {
         setGeneratedQrToken(locationQrToken);
       }
@@ -212,21 +204,6 @@ export function OnboardingPage() {
     setErrorMessage(null);
     setGeneratedQrToken(null);
     setState(INITIAL_CASCADE_STATE);
-  };
-
-  const handleGenerateDelivery = async (addressId?: string) => {
-    const targetId = addressId ?? state.savedAddressId;
-    if (!targetId) return;
-    setErrorMessage(null);
-    setIsCreatingDelivery(true);
-    try {
-      const { qr_token } = await createDeliveryForAddress(targetId);
-      setGeneratedQrToken(qr_token);
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Erro ao gerar QR Code.');
-    } finally {
-      setIsCreatingDelivery(false);
-    }
   };
 
   const currentStepNumber = STEP_ORDER[state.step];
@@ -257,70 +234,6 @@ export function OnboardingPage() {
       </header>
 
       <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-6 space-y-5">
-        {savedAddresses.length > 0 && state.step === 'location_type' && (
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-            <h2 className="text-sm font-semibold text-slate-800">
-              Meus endereços salvos
-            </h2>
-            <div className="space-y-2.5">
-              {savedAddresses.map((addr) => (
-                <div
-                  key={addr.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200"
-                >
-                  <div className="text-sm text-slate-800">
-                    <span className="font-semibold">
-                      {addr.street}, {addr.main_number}
-                    </span>{' '}
-                    — {addr.neighborhood}, {addr.city}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleGenerateDelivery(addr.id)}
-                    disabled={isCreatingDelivery}
-                    className="px-3.5 py-2 rounded-xl bg-sky-700 text-white text-xs sm:text-sm font-semibold hover:bg-sky-800 disabled:opacity-60 transition cursor-pointer shrink-0"
-                  >
-                    {isCreatingDelivery ? 'Gerando...' : 'Gerar QR Code'}
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            {generatedQrToken && (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-3 text-center">
-                <p className="text-sm font-semibold text-emerald-900">
-                  QR Code da Entrega gerado!
-                </p>
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`${window.location.origin}/e/${generatedQrToken}`)}`}
-                  alt="QR Code da entrega"
-                  className="mx-auto rounded-lg border border-slate-200"
-                  width={200}
-                  height={200}
-                />
-                <div className="flex flex-col sm:flex-row gap-2 justify-center pt-1">
-                  <a
-                    href={`/e/${generatedQrToken}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-xl bg-sky-700 text-white text-sm font-semibold hover:bg-sky-800"
-                  >
-                    Abrir tela do Entregador
-                  </a>
-                  <a
-                    href={`/rastreio/${generatedQrToken}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
-                  >
-                    Abrir Rastreio do Cliente
-                  </a>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
         <QuestionBubble
           message={STEP_PROMPTS[state.step]}
           stepNumber={state.step === 'completed' ? undefined : currentStepNumber}
@@ -584,40 +497,21 @@ export function OnboardingPage() {
         {state.step === 'completed' && (
           <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 space-y-4">
             <p className="text-emerald-900 font-medium text-sm sm:text-base">
-              Seu endereço foi salvo com sucesso!
-              {state.savedAddressId && (
-                <span className="block text-xs text-emerald-700 mt-1">
-                  ID do endereço: {state.savedAddressId}
-                </span>
-              )}
+              ✅ Endereço salvo com sucesso!
             </p>
 
-            {!generatedQrToken ? (
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleGenerateDelivery()}
-                  disabled={isCreatingDelivery}
-                  className="px-4 py-2.5 rounded-xl bg-sky-700 text-white font-semibold hover:bg-sky-800 disabled:opacity-60 transition cursor-pointer"
-                >
-                  {isCreatingDelivery ? 'Gerando QR Code...' : 'Gerar QR Code da Entrega'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="px-4 py-2.5 rounded-xl border border-emerald-300 text-emerald-800 font-medium hover:bg-emerald-100 transition cursor-pointer"
-                >
-                  Cadastrar outro endereço
-                </button>
-              </div>
-            ) : (
+            {generatedQrToken ? (
               <div className="bg-white border border-emerald-200 rounded-xl p-4 space-y-3 text-center">
                 <p className="text-sm font-semibold text-slate-800">
-                  QR Code da Entrega gerado!
+                  🏠 QR Code do Local (compartilhável)
+                </p>
+                <p className="text-xs text-slate-600">
+                  Este QR Code pode ser usado por entregadores para acessar seu endereço e registrar entregas.
+                  {linkedLocation ? ' Você está vinculado a um local compartilhado.' : ''}
                 </p>
                 <img
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`${window.location.origin}/e/${generatedQrToken}`)}`}
-                  alt="QR Code da entrega"
+                  alt="QR Code do local"
                   className="mx-auto rounded-lg border border-slate-200"
                   width={200}
                   height={200}
@@ -629,18 +523,21 @@ export function OnboardingPage() {
                     rel="noopener noreferrer"
                     className="px-4 py-2 rounded-xl bg-sky-700 text-white text-sm font-semibold hover:bg-sky-800"
                   >
-                    Abrir tela do Entregador
+                    👁️ Visualizar tela do Entregador
                   </a>
-                  <a
-                    href={`/rastreio/${generatedQrToken}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
+                  <button
+                    type="button"
+                    onClick={handleReset}
+                    className="px-4 py-2 rounded-xl border border-emerald-300 text-emerald-800 font-medium hover:bg-emerald-100 transition cursor-pointer"
                   >
-                    Abrir Rastreio do Cliente
-                  </a>
+                    ➕ Cadastrar outro endereço
+                  </button>
                 </div>
               </div>
+            ) : (
+              <p className="text-sm text-slate-600">
+                Aguarde... carregando QR Code do local.
+              </p>
             )}
           </div>
         )}
