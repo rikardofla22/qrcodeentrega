@@ -5,6 +5,7 @@ import { getCurrentUser, onAuthStateChange } from './services/authService';
 import { DashboardPage } from './routes/DashboardPage';
 import { OnboardingPage } from './routes/OnboardingPage';
 import { CreateLocationPage } from './routes/CreateLocationPage';
+import { LocationsListPage } from './routes/LocationsListPage';
 import { DeliveryDriverPage } from './routes/DeliveryDriverPage';
 import { CustomerTrackingPage } from './routes/CustomerTrackingPage';
 
@@ -45,13 +46,14 @@ function App() {
       <Routes>
         <Route
           path="/"
-          element={user ? <DashboardPage /> : <Navigate to="/criar-local" replace />}
+          element={user ? <DashboardPage /> : <Navigate to="/locais" replace />}
         />
         <Route path="/cadastro" element={<OnboardingPage />} />
         <Route path="/criar-local" element={<CreateLocationPage />} />
+        <Route path="/locais" element={<LocationsListPage />} />
         <Route path="/e/:qr_token" element={<DeliveryDriverPage />} />
         <Route path="/rastreio/:qr_token" element={<CustomerTrackingPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/locais" replace />} />
       </Routes>
     </BrowserRouter>
   );

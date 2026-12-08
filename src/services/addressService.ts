@@ -237,3 +237,29 @@ export async function getLocationResidents(
 
   return (data ?? []) as LocationResident[];
 }
+
+/**
+ * Lists all locations (optionally filtered by creator if authenticated).
+ */
+export async function getUserLocations(): Promise<LocationRecord[]> {
+  const { data: authData } = await supabase.auth.getUser();
+  const userId = authData.user?.id;
+
+  let query = supabase
+    .from('locations')
+    .select('id, qr_token, name, location_type, cep, street, main_number, neighborhood, city, created_by, created_at')
+    .order('created_at', { ascending: false });
+
+  // If authenticated, filter by created_by
+  if (userId) {
+    query = query.eq('created_by', userId);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw new Error(`Erro ao carregar locais: ${error.message}`);
+  }
+
+  return (data ?? []) as LocationRecord[];
+}

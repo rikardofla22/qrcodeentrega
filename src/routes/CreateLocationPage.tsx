@@ -365,6 +365,7 @@ export function CreateLocationPage() {
                   setNeighborhood('');
                   setCity('');
                   setQrToken(null);
+                  setErrorMessage(null);
                 }}
                 className="flex-1 px-4 py-2.5 rounded-xl border border-emerald-300 text-emerald-800 font-semibold hover:bg-emerald-100 transition"
               >
@@ -375,7 +376,7 @@ export function CreateLocationPage() {
                 onClick={() => navigate('/')}
                 className="flex-1 px-4 py-2.5 rounded-xl bg-sky-700 text-white font-semibold hover:bg-sky-800 transition"
               >
-                Ir para Painel
+                Voltar ao Início
               </button>
             </div>
           </div>
