@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { getCurrentUser } from '../services/authService';
 import {
   buildAddressPayload,
@@ -10,10 +11,16 @@ import {
   type CascadeState,
   type OnboardingStep,
 } from '../flows/addressCascadeFlow';
-import { LOCATION_TYPE_OPTIONS, type LocationType } from '../types/address';
+import {
+  LOCATION_TYPE_OPTIONS,
+  type LocationRecord,
+  type LocationType,
+} from '../types/address';
 import { formatCep, isValidCep } from '../utils/addressFormatter';
 import {
+  createLocation,
   fetchAddressByCep,
+  getLocationByQrToken,
   getUserAddresses,
   saveUserAddress,
   type SavedAddressItem,
@@ -37,6 +44,9 @@ const STEP_ORDER: Record<OnboardingStep, number> = {
 const TOTAL_STEPS = 6;
 
 export function OnboardingPage() {
+  const [searchParams] = useSearchParams();
+  const localTokenParam = searchParams.get('local');
+  const [linkedLocation, setLinkedLocation] = useState<LocationRecord | null>(null);
   const [state, setState] = useState<CascadeState>(INITIAL_CASCADE_STATE);
   const [isLoadingCep, setIsLoadingCep] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -65,6 +75,36 @@ export function OnboardingPage() {
         // Ignore initial list error
       });
   }, []);
+
+  useEffect(() => {
+    if (!localTokenParam) return;
+    getLocationByQrToken(localTokenParam)
+      .then((loc) => {
+        if (!loc) {
+          setErrorMessage('Local não encontrado para o link informado.');
+          return;
+        }
+        setLinkedLocation(loc);
+        setState((prev) => ({
+          ...prev,
+          step: 'location_details',
+          locationType: loc.location_type,
+          cep: loc.cep,
+          street: loc.street,
+          number: loc.main_number,
+          neighborhood: loc.neighborhood,
+          city: loc.city,
+          details: {
+            ...prev.details,
+            ...(loc.location_type === 'condominio' ? { condoName: loc.name } : {}),
+            ...(loc.location_type === 'comercio' ? { businessName: loc.name } : {}),
+          },
+        }));
+      })
+      .catch((err) => {
+        setErrorMessage(err instanceof Error ? err.message : 'Erro ao carregar local.');
+      });
+  }, [localTokenParam]);
 
   const handleSelectLocationType = (locationType: LocationType) => {
     setErrorMessage(null);
@@ -131,7 +171,35 @@ export function OnboardingPage() {
     setIsSaving(true);
     try {
       const payload = buildAddressPayload(state);
-      const { id } = await saveUserAddress(payload);
+      let locationId = linkedLocation?.id;
+      let locationQrToken = linkedLocation?.qr_token;
+
+      if (!locationId) {
+        const locationName =
+          state.details.condoName?.trim() ||
+          state.details.businessName?.trim() ||
+          `${payload.street}, ${payload.number}`;
+        const createdLocation = await createLocation({
+          name: locationName,
+          location_type: payload.location_type,
+          cep: payload.cep,
+          street: payload.street,
+          main_number: payload.number,
+          neighborhood: payload.neighborhood,
+          city: payload.city,
+        });
+        locationId = createdLocation.id;
+        locationQrToken = createdLocation.qr_token;
+      }
+
+      const { id } = await saveUserAddress({
+        ...payload,
+        location_id: locationId,
+      });
+
+      if (locationQrToken) {
+        setGeneratedQrToken(locationQrToken);
+      }
       setState((prev) => goToStep({ ...prev, savedAddressId: id }, 'completed'));
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Erro ao salvar endereço.');

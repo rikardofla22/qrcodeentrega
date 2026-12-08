@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import type { LocationResident } from '../types/address';
 import type { DeliveryEvent, DeliveryStatus, DeliveryWithAddress } from '../types/delivery';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/webp', 'image/png'];
@@ -48,6 +49,37 @@ export async function createDeliveryForAddress(
 
   if (error || !data) {
     throw new Error(`Erro ao gerar entrega: ${error?.message ?? 'desconhecido'}`);
+  }
+
+  return data;
+}
+
+/**
+ * Creates a delivery record for a specific resident selected by the courier at a shared location.
+ */
+export async function createDeliveryForResident(
+  resident: LocationResident
+): Promise<{ id: string; qr_token: string }> {
+  const customerName =
+    resident.details.recipientName?.trim() || 'Morador';
+  const rawWhatsapp = resident.details.whatsapp
+    ? resident.details.whatsapp.replace(/\D/g, '')
+    : '';
+  const customerWhatsapp = rawWhatsapp || '00000000000';
+
+  const { data, error } = await supabase
+    .from('deliveries')
+    .insert({
+      customer_id: resident.user_id,
+      customer_name: customerName,
+      customer_whatsapp: customerWhatsapp,
+      address_id: resident.id,
+    })
+    .select('id, qr_token')
+    .single();
+
+  if (error || !data) {
+    throw new Error(`Erro ao registrar entrega para o morador: ${error?.message ?? 'desconhecido'}`);
   }
 
   return data;

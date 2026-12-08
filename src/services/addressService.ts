@@ -1,5 +1,11 @@
 import { supabase } from './supabaseClient';
-import type { UserAddressPayload, ViaCepResponse } from '../types/address';
+import type {
+  LocationRecord,
+  LocationResident,
+  LocationType,
+  UserAddressPayload,
+  ViaCepResponse,
+} from '../types/address';
 
 const VIACEP_TIMEOUT_MS = 8000;
 
@@ -59,6 +65,7 @@ export async function saveUserAddress(
     .from('user_addresses')
     .insert({
       user_id: userId,
+      location_id: payload.location_id ?? null,
       location_type: payload.location_type,
       cep: payload.cep.replace(/\D/g, ''),
       street: payload.street,
@@ -120,13 +127,83 @@ export async function deleteUserAddress(addressId: string): Promise<void> {
   if (deliveriesError) {
     throw new Error(`Erro ao excluir entregas vinculadas: ${deliveriesError.message}`);
   }
+}
 
-  const { error } = await supabase
-    .from('user_addresses')
-    .delete()
-    .eq('id', addressId);
+export interface CreateLocationPayload {
+  name: string;
+  location_type: LocationType;
+  cep: string;
+  street: string;
+  main_number: string;
+  neighborhood: string;
+  city: string;
+}
+
+/**
+ * Creates a physical location (condominium, vila/quintal, house) with a single shared QR token.
+ */
+export async function createLocation(
+  payload: CreateLocationPayload
+): Promise<{ id: string; qr_token: string }> {
+  const { data: authData } = await supabase.auth.getUser();
+  const createdBy = authData.user?.id ?? null;
+
+  const { data, error } = await supabase
+    .from('locations')
+    .insert({
+      name: payload.name.trim(),
+      location_type: payload.location_type,
+      cep: payload.cep.replace(/\D/g, ''),
+      street: payload.street,
+      main_number: payload.main_number,
+      neighborhood: payload.neighborhood,
+      city: payload.city,
+      created_by: createdBy,
+    })
+    .select('id, qr_token')
+    .single();
+
+  if (error || !data) {
+    throw new Error(`Erro ao criar local: ${error?.message ?? 'desconhecido'}`);
+  }
+
+  return data;
+}
+
+/**
+ * Fetches a location by its public qr_token. Returns null if not found.
+ */
+export async function getLocationByQrToken(
+  qrToken: string
+): Promise<LocationRecord | null> {
+  const { data, error } = await supabase
+    .from('locations')
+    .select('id, qr_token, name, location_type, cep, street, main_number, neighborhood, city, created_by, created_at')
+    .eq('qr_token', qrToken)
+    .maybeSingle();
 
   if (error) {
-    throw new Error(`Erro ao excluir endereço: ${error.message}`);
+    throw new Error(`Erro ao buscar local: ${error.message}`);
   }
+
+  return (data as LocationRecord | null) ?? null;
+}
+
+/**
+ * Lists all residents/units linked to a physical location.
+ */
+export async function getLocationResidents(
+  locationId: string
+): Promise<LocationResident[]> {
+  const { data, error } = await supabase
+    .from('user_addresses')
+    .select('id, user_id, location_id, location_type, details, formatted_instructions, street, main_number, neighborhood, city')
+    .eq('location_id', locationId)
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    throw new Error(`Erro ao listar moradores do local: ${error.message}`);
+  }
+
+  return (data ?? []) as LocationResident[];
 }

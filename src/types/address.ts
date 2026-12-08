@@ -74,6 +74,7 @@ export interface AddressDetails {
 }
 
 export interface UserAddressPayload {
+  location_id?: string;
   location_type: LocationType;
   cep: string;
   street: string;
@@ -84,6 +85,33 @@ export interface UserAddressPayload {
   complement?: string;
   details: AddressDetails;
   formatted_instructions: string;
+}
+
+export interface LocationRecord {
+  id: string;
+  qr_token: string;
+  name: string;
+  location_type: LocationType;
+  cep: string;
+  street: string;
+  main_number: string;
+  neighborhood: string;
+  city: string;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface LocationResident {
+  id: string;
+  user_id: string;
+  location_id: string;
+  location_type: LocationType;
+  details: AddressDetails;
+  formatted_instructions: string;
+  street: string;
+  main_number: string;
+  neighborhood: string;
+  city: string;
 }
 
 export interface ViaCepResponse {

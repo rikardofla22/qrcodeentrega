@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import type { LocationRecord, LocationResident } from '../types/address';
 import {
   OBSERVATION_CHIPS,
   type DeliveryStatus,
   type DeliveryWithAddress,
 } from '../types/delivery';
 import {
+  getLocationByQrToken,
+  getLocationResidents,
+} from '../services/addressService';
+import {
+  createDeliveryForResident,
   getDeliveryByQrToken,
   submitDeliveryEvent,
   uploadDeliveryPhoto,
@@ -17,6 +23,10 @@ import { DeliveryStatusButtons } from '../components/delivery/DeliveryStatusButt
 export function DeliveryDriverPage() {
   const { qr_token } = useParams<{ qr_token: string }>();
   const [delivery, setDelivery] = useState<DeliveryWithAddress | null>(null);
+  const [location, setLocation] = useState<LocationRecord | null>(null);
+  const [residents, setResidents] = useState<LocationResident[]>([]);
+  const [selectedResident, setSelectedResident] = useState<LocationResident | null>(null);
+  const [residentSearch, setResidentSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -44,10 +54,25 @@ export function DeliveryDriverPage() {
 
     let active = true;
     setIsLoading(true);
-    getDeliveryByQrToken(qr_token)
-      .then((data) => {
-        if (active) setDelivery(data);
-      })
+
+    async function loadQrTarget(token: string) {
+      const loc = await getLocationByQrToken(token);
+      if (loc) {
+        const locResidents = await getLocationResidents(loc.id);
+        if (!active) return;
+        setLocation(loc);
+        setResidents(locResidents);
+        if (locResidents.length === 1) {
+          setSelectedResident(locResidents[0]);
+        }
+        return;
+      }
+
+      const data = await getDeliveryByQrToken(token);
+      if (active) setDelivery(data);
+    }
+
+    loadQrTarget(qr_token)
       .catch((err) => {
         if (active) {
           setLoadError(err instanceof Error ? err.message : 'Erro ao carregar entrega.');
@@ -62,8 +87,26 @@ export function DeliveryDriverPage() {
     };
   }, [qr_token]);
 
+  const filteredResidents = useMemo(() => {
+    const query = residentSearch.trim().toLowerCase();
+    if (!query) return residents;
+    return residents.filter((r) => {
+      const searchable = [
+        r.details.recipientName,
+        r.details.block,
+        r.details.apartment,
+        r.details.houseIdentifier,
+        r.formatted_instructions,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return searchable.includes(query);
+    });
+  }, [residents, residentSearch]);
+
   const handleSubmit = async () => {
-    if (!delivery || !selectedStatus) {
+    if ((!delivery && !selectedResident) || !selectedStatus) {
       setSubmitError('Selecione um status antes de enviar.');
       return;
     }
@@ -72,13 +115,23 @@ export function DeliveryDriverPage() {
     setIsSubmitting(true);
 
     try {
+      let targetDeliveryId = delivery?.id;
+      if (!targetDeliveryId && selectedResident) {
+        const created = await createDeliveryForResident(selectedResident);
+        targetDeliveryId = created.id;
+      }
+
+      if (!targetDeliveryId) {
+        throw new Error('Não foi possível identificar a entrega.');
+      }
+
       let photoUrl: string | undefined;
       if (compressedBlob) {
-        photoUrl = await uploadDeliveryPhoto(delivery.id, compressedBlob, 'image/jpeg');
+        photoUrl = await uploadDeliveryPhoto(targetDeliveryId, compressedBlob, 'image/jpeg');
       }
 
       await submitDeliveryEvent({
-        deliveryId: delivery.id,
+        deliveryId: targetDeliveryId,
         status: selectedStatus,
         observation,
         photoUrl,
@@ -100,7 +153,7 @@ export function DeliveryDriverPage() {
     );
   }
 
-  if (loadError || !delivery) {
+  if (loadError || (!delivery && !location)) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
         <div className="max-w-md w-full bg-white border border-red-200 rounded-2xl p-6 text-center space-y-2">
@@ -111,23 +164,106 @@ export function DeliveryDriverPage() {
     );
   }
 
+  const activeInstructions =
+    selectedResident?.formatted_instructions ??
+    delivery?.user_addresses?.formatted_instructions ??
+    '';
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <header className="bg-white border-b border-slate-200 px-4 py-3.5 sticky top-0 z-10">
-        <div className="max-w-xl mx-auto flex items-center gap-2">
-          <span className="text-xl" aria-hidden="true">🚚</span>
-          <h1 className="font-bold text-slate-900 text-base sm:text-lg">
-            QR Entrega — Painel do Entregador
-          </h1>
+        <div className="max-w-xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xl" aria-hidden="true">🚚</span>
+            <h1 className="font-bold text-slate-900 text-base sm:text-lg">
+              QR Entrega — Painel do Entregador
+            </h1>
+          </div>
+          {location && selectedResident && residents.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedResident(null);
+                setSelectedStatus(null);
+                setIsSubmitted(false);
+              }}
+              className="text-xs font-medium text-emerald-700 hover:underline"
+            >
+              Trocar morador
+            </button>
+          )}
         </div>
       </header>
 
       <main className="flex-1 max-w-xl w-full mx-auto px-4 py-6 space-y-5">
-        {delivery.user_addresses?.formatted_instructions && (
-          <AddressInstructionsCard
-            formattedInstructions={delivery.user_addresses.formatted_instructions}
-          />
-        )}
+        {location && !selectedResident ? (
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                Selecione o destinatário
+              </p>
+              <h2 className="text-lg font-bold text-slate-900">{location.name}</h2>
+              <p className="text-xs text-slate-500">
+                {location.street}, {location.main_number} — {location.neighborhood}
+              </p>
+            </div>
+
+            {residents.length === 0 ? (
+              <p className="text-sm text-slate-600 py-4 text-center">
+                Nenhum morador cadastrado neste local ainda.
+              </p>
+            ) : (
+              <>
+                <input
+                  type="search"
+                  value={residentSearch}
+                  onChange={(e) => setResidentSearch(e.target.value)}
+                  placeholder="Buscar por nome, bloco, apto ou casa..."
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+
+                <div className="space-y-2 max-h-96 overflow-y-auto">
+                  {filteredResidents.map((resident) => {
+                    const unitLabel = [
+                      resident.details.block && `Bloco ${resident.details.block}`,
+                      resident.details.apartment && `Apto ${resident.details.apartment}`,
+                      resident.details.houseIdentifier,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+
+                    return (
+                      <button
+                        key={resident.id}
+                        type="button"
+                        onClick={() => setSelectedResident(resident)}
+                        className="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition-colors"
+                      >
+                        <p className="font-semibold text-slate-900 text-sm">
+                          {resident.details.recipientName || 'Morador'}
+                        </p>
+                        {unitLabel && (
+                          <p className="text-xs font-medium text-emerald-700 mt-0.5">
+                            {unitLabel}
+                          </p>
+                        )}
+                      </button>
+                    );
+                  })}
+                  {filteredResidents.length === 0 && (
+                    <p className="text-sm text-slate-500 text-center py-3">
+                      Nenhum morador encontrado para "{residentSearch}".
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+            {activeInstructions && (
+              <AddressInstructionsCard formattedInstructions={activeInstructions} />
+            )}
 
         {isSubmitted ? (
           <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center space-y-2">
@@ -235,6 +371,8 @@ export function DeliveryDriverPage() {
               {isSubmitting ? 'Enviando...' : 'Registrar atualização'}
             </button>
           </div>
+        )}
+          </>
         )}
       </main>
     </div>
