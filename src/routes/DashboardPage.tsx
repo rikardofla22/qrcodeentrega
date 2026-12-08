@@ -7,7 +7,6 @@ import {
   type SavedAddressItem,
 } from '../services/addressService';
 import {
-  createDeliveryForAddress,
   getCustomerDeliveries,
   type CustomerDeliveryItem,
 } from '../services/deliveryService';
@@ -19,7 +18,6 @@ export function DashboardPage() {
   const [addresses, setAddresses] = useState<SavedAddressItem[]>([]);
   const [deliveries, setDeliveries] = useState<CustomerDeliveryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isCreatingId, setIsCreatingId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const firstDeliveryId = deliveries[0]?.id ?? null;
@@ -47,21 +45,6 @@ export function DashboardPage() {
   useEffect(() => {
     loadData();
   }, []);
-
-  const handleGenerateQr = async (addressId: string) => {
-    setErrorMessage(null);
-    setIsCreatingId(addressId);
-    try {
-      await createDeliveryForAddress(addressId);
-      await loadData();
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Erro ao gerar QR Code.'
-      );
-    } finally {
-      setIsCreatingId(null);
-    }
-  };
 
   const handleDeleteAddress = async (addressId: string) => {
     if (!window.confirm('Deseja realmente excluir este endereço?')) return;
@@ -121,7 +104,7 @@ export function DashboardPage() {
         <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-slate-800">
-              Meus endereços
+              Meus endereços e QR Codes
             </h2>
             <Link
               to="/cadastro"
@@ -138,51 +121,80 @@ export function DashboardPage() {
               Nenhum endereço cadastrado ainda. Clique em <strong>+ Novo endereço</strong> para começar.
             </p>
           ) : (
-            <div className="space-y-2.5">
-              {addresses.map((addr) => (
-                <div
-                  key={addr.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200"
-                >
-                  <div className="text-sm text-slate-800">
-                    <span className="font-semibold">
-                      {addr.street}, {addr.main_number}
-                    </span>{' '}
-                    — {addr.neighborhood}, {addr.city}
+            <div className="space-y-4">
+              {addresses.map((addr) => {
+                const locationQr = addr.locations?.qr_token;
+                const driverUrl = locationQr 
+                  ? `${window.location.origin}/e/${locationQr}` 
+                  : null;
+                
+                return (
+                  <div
+                    key={addr.id}
+                    className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                      <div className="text-sm text-slate-800">
+                        <div className="font-semibold">
+                          {addr.street}, {addr.main_number}
+                        </div>
+                        <div className="text-xs text-slate-600">
+                          {addr.neighborhood}, {addr.city}
+                        </div>
+                        {addr.locations?.name && (
+                          <div className="text-xs text-sky-700 mt-1">
+                            📍 {addr.locations.name}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAddress(addr.id)}
+                        className="px-3 py-1.5 rounded-xl border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50 cursor-pointer shrink-0"
+                      >
+                        Excluir
+                      </button>
+                    </div>
+
+                    {driverUrl && (
+                      <div className="flex flex-col sm:flex-row items-center gap-3 pt-2 border-t border-slate-200">
+                        <img
+                          src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(driverUrl)}`}
+                          alt="QR Code do local"
+                          className="rounded-lg border border-slate-200 bg-white"
+                          width={120}
+                          height={120}
+                        />
+                        <div className="flex flex-col gap-2 w-full sm:w-auto">
+                          <div className="text-xs text-slate-600 mb-1">
+                            🏠 QR Code do Local (compartilhável com entregadores)
+                          </div>
+                          <Link
+                            to={`/e/${locationQr}`}
+                            className="px-3.5 py-2 rounded-xl bg-sky-700 text-white text-xs font-semibold text-center hover:bg-sky-800"
+                          >
+                            👁️ Visualizar tela do Entregador
+                          </Link>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleGenerateQr(addr.id)}
-                      disabled={isCreatingId === addr.id}
-                      className="px-3.5 py-2 rounded-xl bg-sky-700 text-white text-xs font-semibold hover:bg-sky-800 disabled:opacity-60 cursor-pointer"
-                    >
-                      {isCreatingId === addr.id ? 'Gerando...' : 'Gerar QR Code'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteAddress(addr.id)}
-                      className="px-3 py-2 rounded-xl border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50 cursor-pointer"
-                    >
-                      Excluir
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
 
         <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
           <h2 className="text-sm font-semibold text-slate-800">
-            Minhas entregas e QR Codes
+            Histórico de Entregas
           </h2>
 
           {isLoading ? (
             <p className="text-sm text-slate-500">Carregando...</p>
           ) : deliveries.length === 0 ? (
             <p className="text-sm text-slate-500">
-              Nenhuma entrega gerada ainda. Clique em <strong>Gerar QR Code</strong> em um endereço acima.
+              Nenhuma entrega registrada ainda. Os entregadores registram entregas usando o QR Code do local acima.
             </p>
           ) : (
             <div className="space-y-3">

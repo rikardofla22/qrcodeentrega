@@ -92,6 +92,11 @@ export interface SavedAddressItem {
   neighborhood: string;
   city: string;
   formatted_instructions: string;
+  location_id?: string | null;
+  locations?: {
+    qr_token: string;
+    name: string;
+  } | null;
 }
 
 /**
@@ -104,7 +109,19 @@ export async function getUserAddresses(): Promise<SavedAddressItem[]> {
 
   const { data, error } = await supabase
     .from('user_addresses')
-    .select('id, street, main_number, neighborhood, city, formatted_instructions')
+    .select(`
+      id, 
+      street, 
+      main_number, 
+      neighborhood, 
+      city, 
+      formatted_instructions,
+      location_id,
+      locations (
+        qr_token,
+        name
+      )
+    `)
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
 
@@ -112,7 +129,13 @@ export async function getUserAddresses(): Promise<SavedAddressItem[]> {
     throw new Error(`Erro ao carregar endereços: ${error.message}`);
   }
 
-  return (data ?? []) as SavedAddressItem[];
+  // Transform array to single object (Supabase returns array for has-one relations)
+  return ((data ?? []) as any[]).map((addr) => ({
+    ...addr,
+    locations: Array.isArray(addr.locations) && addr.locations.length > 0
+      ? addr.locations[0]
+      : null,
+  })) as SavedAddressItem[];
 }
 
 /**
