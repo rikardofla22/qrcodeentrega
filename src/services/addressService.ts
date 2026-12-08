@@ -56,9 +56,10 @@ export async function saveUserAddress(
   const { data: authData } = await supabase.auth.getUser();
   const userId = authData.user?.id ?? null;
 
-  // Validate: when user_id is NULL, location_id and whatsapp must be present
-  if (!userId && (!payload.location_id || !payload.whatsapp)) {
-    throw new Error('Para cadastro sem login, informe location_id e whatsapp.');
+  // For unauthenticated users: either location_id OR details.whatsapp must be present
+  // (location_id is set when registering via link; whatsapp when creating new location)
+  if (!userId && !payload.location_id && !payload.details.whatsapp?.trim()) {
+    throw new Error('Para cadastro sem login, informe WhatsApp.');
   }
 
   const detailsWithExtra = {
@@ -80,7 +81,7 @@ export async function saveUserAddress(
       city: payload.city,
       details: detailsWithExtra,
       formatted_instructions: payload.formatted_instructions,
-      whatsapp: payload.whatsapp ?? null,
+      whatsapp: payload.details.whatsapp?.replace(/\D/g, '') || null,
     })
     .select('id')
     .single();

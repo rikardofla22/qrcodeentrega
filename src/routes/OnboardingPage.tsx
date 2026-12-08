@@ -183,11 +183,10 @@ export function OnboardingPage() {
         locationQrToken = createdLocation.qr_token;
       }
 
-      // Save address linked to location with whatsapp
+      // Save address linked to location
       const { id } = await saveUserAddress({
         ...payload,
         location_id: locationId,
-        whatsapp: state.details.whatsapp,
       });
 
       // Show location QR token (not delivery token)
